@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 6739062440453267392}
   - component: {fileID: 8963234644131876923}
   - component: {fileID: 1959041430130376631}
+  - component: {fileID: 3731690571539862631}
   m_Layer: 0
   m_Name: Enemy_Boss
   m_TagString: Untagged
@@ -168,3 +169,19 @@ MonoBehaviour:
   enemyData: {fileID: 11400000, guid: b0b191a6c3fac5c4f8bb67957e2b049e, type: 2}
   rotationOffset: 90
   deathEffectPrefab: {fileID: 0}
+--- !u!114 &3731690571539862631
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 164542289072982203}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 911e095f0c05f0c46a924db964b78f7b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AnutoTD.Enemies.BossEmpAbility
+  empRadius: 4.5
+  disableDuration: 2.5
+  initialDelay: 3
+  empInterval: 7

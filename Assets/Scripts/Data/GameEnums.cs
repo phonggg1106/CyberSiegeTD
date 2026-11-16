@@ -38,6 +38,14 @@ namespace AnutoTD.Data
         WitchBoss
     }
 
+    // Loại sát thương dùng để áp dụng kháng đúng cho từng quái.
+    public enum DamageType
+    {
+        Physical,
+        Energy,
+        Explosive
+    }
+
     // 5 chiến lược nhắm bắn của tháp
     public enum TargetStrategy
     {

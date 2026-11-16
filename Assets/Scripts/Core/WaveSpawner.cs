@@ -66,21 +66,29 @@ namespace AnutoTD.Core
             EnemyController.OnAnyEnemyRemoved -= HandleEnemyRemoved;
         }
 
-        // Tạo 3 wave mẫu gồm quái Soldier để test phím Space
+        // Tạo 3 wave mẫu phủ đủ các loại quái để kiểm tra Giai đoạn 7.
         private void CreateDefaultTestWaves()
         {
             waveList = new List<WaveData>();
+
+            EnemyType[][] testGroups =
+            {
+                new[] { EnemyType.Soldier, EnemyType.Blob, EnemyType.Sprinter, EnemyType.ShieldBearer },
+                new[] { EnemyType.Flyer, EnemyType.Healer, EnemyType.Saboteur },
+                new[] { EnemyType.Boss, EnemyType.WitchBoss }
+            };
+
             for (int w = 1; w <= 3; w++)
             {
                 WaveData sampleWave = new WaveData();
                 sampleWave.waveNumber = w;
                 sampleWave.bonusCredits = 50 * w;
 
-                int count = testEnemyCountPerWave + (w - 1) * 2;
-                for (int i = 0; i < count; i++)
+                EnemyType[] group = testGroups[w - 1];
+                for (int i = 0; i < group.Length; i++)
                 {
                     EnemySpawnInfo info = new EnemySpawnInfo();
-                    info.enemyType = EnemyType.Soldier;
+                    info.enemyType = group[i];
                     info.delayBeforeSpawn = (i == 0) ? 0.2f : testSpawnDelay;
                     sampleWave.enemies.Add(info);
                 }

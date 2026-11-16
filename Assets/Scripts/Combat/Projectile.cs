@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using AnutoTD.Enemies;
+using AnutoTD.Data;
 
 namespace AnutoTD.Combat
 {
@@ -22,6 +23,13 @@ namespace AnutoTD.Combat
         public bool isGlue = false;
         [Range(0.1f, 0.9f)] public float slowPercent = 0.5f;
         public float slowDuration = 2.5f;
+
+        [Header("Phân loại sát thương")]
+        public DamageType damageType = DamageType.Physical;
+
+        [Header("Cơ chế Mìn")]
+        [Tooltip("Mìn dưới đất không thể tác động lên quái bay")]
+        public bool isMine = false;
 
         [Header("Cơ chế Laser (Kéo dài Asset, Xuyên thấu)")]
         public bool isLaser = false;
@@ -145,7 +153,7 @@ namespace AnutoTD.Combat
                 EnemyController enemy = hit.collider.GetComponent<EnemyController>();
                 if (enemy != null && !enemy.IsDead && hitEnemies.Add(enemy))
                 {
-                    enemy.TakeDamage(damage);
+                    enemy.TakeDamage(damage, damageType);
 
                     if (isGlue)
                     {
@@ -188,6 +196,7 @@ namespace AnutoTD.Combat
             EnemyController enemy = collision.GetComponent<EnemyController>();
             if (enemy != null)
             {
+                if (isMine && enemy.IsFlying) return;
                 HitTarget(enemy);
             }
         }
@@ -208,14 +217,16 @@ namespace AnutoTD.Combat
                 foreach (var col in hitColliders)
                 {
                     EnemyController enemy = col.GetComponent<EnemyController>();
-                    if (enemy != null) enemy.TakeDamage(damage);
+                    if (enemy == null) continue;
+                    if (isMine && enemy.IsFlying) continue;
+                    enemy.TakeDamage(damage, damageType);
                 }
             }
             else
             {
                 if (directTarget != null)
                 {
-                    directTarget.TakeDamage(damage);
+                    directTarget.TakeDamage(damage, damageType);
                     if (isGlue)
                     {
                         directTarget.ApplySlow(slowPercent, slowDuration);

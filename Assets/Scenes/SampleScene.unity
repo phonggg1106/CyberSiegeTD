@@ -2527,6 +2527,30 @@ MonoBehaviour:
   - type: 1
     prefab: {fileID: 3005987221070565409, guid: 7542fb4612e0a1345abdb1d58ccff98c, type: 3}
     data: {fileID: 11400000, guid: f86f5c0a3df777b4eb023ac8e9e1fe59, type: 2}
+  - type: 0
+    prefab: {fileID: 4522869812184222377, guid: 9057d3a441546d842bd99468144f7c5d, type: 3}
+    data: {fileID: 11400000, guid: ac118acef4604e7489b51482d37d2009, type: 2}
+  - type: 2
+    prefab: {fileID: 5384877723359133044, guid: 1e85ee22a78eb524db4a35427bd8a953, type: 3}
+    data: {fileID: 11400000, guid: fe6b29e56b44d974daae511a952f574d, type: 2}
+  - type: 3
+    prefab: {fileID: 7714806695078792750, guid: 58615e3988600264184b9d2b8867548f, type: 3}
+    data: {fileID: 11400000, guid: 3a9d476a3839726488232078dc039c67, type: 2}
+  - type: 4
+    prefab: {fileID: 4927586821033301350, guid: e8f50ef93976220458ca80cf612b33f8, type: 3}
+    data: {fileID: 11400000, guid: 41cd029bc3a6dcb49bde0a74a725116e, type: 2}
+  - type: 5
+    prefab: {fileID: 1205080312883017298, guid: cb2d8d360af5655418b87d4266d31ade, type: 3}
+    data: {fileID: 11400000, guid: b9146f912706a4d4a92a560330deeb04, type: 2}
+  - type: 6
+    prefab: {fileID: 8216225250258832138, guid: 95e891a0d44d7ca4b86e500da84ad3bd, type: 3}
+    data: {fileID: 11400000, guid: 79bac6440115e344a9b2b3e2fc4a4e5a, type: 2}
+  - type: 7
+    prefab: {fileID: 164542289072982203, guid: d9a01b8fc1767334eb570f777520afbd, type: 3}
+    data: {fileID: 11400000, guid: b0b191a6c3fac5c4f8bb67957e2b049e, type: 2}
+  - type: 8
+    prefab: {fileID: 3520770862852078120, guid: 49c925da944470e4d876773d9376a5ad, type: 3}
+    data: {fileID: 11400000, guid: 3eeafff868edf264db8f52eb6be479db, type: 2}
   testEnemyCountPerWave: 5
   testSpawnDelay: 1.2
 --- !u!114 &579454953

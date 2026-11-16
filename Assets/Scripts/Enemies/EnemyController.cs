@@ -27,6 +27,8 @@ namespace AnutoTD.Enemies
 
         public EnemyDataSO Data => enemyData;
         public float CurrentHealth => currentHealth;
+        public float MaxHealth => enemyData != null ? enemyData.maxHealth : 0f;
+        public bool IsFlying => enemyData != null && enemyData.isFlying;
         public bool IsDead => isDead;
 
         public static event System.Action<EnemyController> OnAnyEnemyDied;
@@ -92,11 +94,14 @@ namespace AnutoTD.Enemies
         }
 
         // KHI NHẬN SÁT THƯƠNG
-        public void TakeDamage(float damage)
+        public void TakeDamage(float damage, DamageType damageType = DamageType.Physical)
         {
-            if (isDead) return;
+            if (isDead || enemyData == null) return;
 
-            float finalDamage = Mathf.Max(1f, damage - enemyData.physicalArmor);
+            float armor = damageType == DamageType.Physical
+                ? enemyData.physicalArmor
+                : 0f;
+            float finalDamage = Mathf.Max(1f, damage - armor);
             currentHealth -= finalDamage;
 
             // KÍCH HOẠT HIỆU ỨNG CHỚP ĐỎ & GIẬT NGƯỜI
@@ -107,6 +112,12 @@ namespace AnutoTD.Enemies
             {
                 Die();
             }
+        }
+
+        public void Heal(float amount)
+        {
+            if (isDead || enemyData == null || amount <= 0f) return;
+            currentHealth = Mathf.Min(enemyData.maxHealth, currentHealth + amount);
         }
 
         private IEnumerator HitFlashCoroutine()

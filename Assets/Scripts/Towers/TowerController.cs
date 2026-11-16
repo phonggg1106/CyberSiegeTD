@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using AnutoTD.Data;
 using AnutoTD.Combat;
@@ -31,6 +32,9 @@ namespace AnutoTD.Towers
         private Transform currentTarget;
         private float fireCooldown = 0f;
         private LineRenderer selectionRangeCircle;
+        private bool isDisabled;
+        private Coroutine disableCoroutine;
+        private Color normalGunColor = Color.white;
 
         public TowerDataSO Data => towerData;
         public int Level => currentLevel;
@@ -38,6 +42,7 @@ namespace AnutoTD.Towers
         public float Range => currentRange;
         public float FireRate => currentFireRate;
         public TargetStrategy Strategy => currentStrategy;
+        public bool IsDisabled => isDisabled;
 
         public static event System.Action<TowerController> OnTowerSelected;
         public static event System.Action OnTowerDeselected;
@@ -45,6 +50,7 @@ namespace AnutoTD.Towers
         private void Awake()
         {
             if (gunRenderer == null) gunRenderer = GetComponentInChildren<SpriteRenderer>();
+            if (gunRenderer != null) normalGunColor = gunRenderer.color;
 
             if (firePoint == null)
             {
@@ -77,9 +83,43 @@ namespace AnutoTD.Towers
             parentPlateau = plateau;
         }
 
+        public void DisableFor(float duration)
+        {
+            if (duration <= 0f) return;
+
+            if (disableCoroutine != null)
+            {
+                StopCoroutine(disableCoroutine);
+            }
+
+            disableCoroutine = StartCoroutine(DisableCoroutine(duration));
+        }
+
+        private IEnumerator DisableCoroutine(float duration)
+        {
+            isDisabled = true;
+            currentTarget = null;
+
+            if (gunRenderer != null)
+            {
+                gunRenderer.color = new Color(0.35f, 0.65f, 0.85f, 1f);
+            }
+
+            yield return new WaitForSeconds(duration);
+
+            isDisabled = false;
+            disableCoroutine = null;
+
+            if (gunRenderer != null)
+            {
+                gunRenderer.color = normalGunColor;
+            }
+        }
+
         private void Update()
         {
             if (towerData == null) return;
+            if (isDisabled) return;
 
             if (currentTarget == null || !IsTargetInRange(currentTarget))
             {

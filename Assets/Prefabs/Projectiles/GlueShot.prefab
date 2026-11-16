@@ -150,6 +150,13 @@ MonoBehaviour:
   isGlue: 1
   slowPercent: 0.5
   slowDuration: 2.5
+  damageType: 0
+  isMine: 0
+  isLaser: 0
+  laserDuration: 0.12
+  laserRange: 10
+  laserHitWidth: 0.25
+  assetPointsUp: 1
 --- !u!50 &6633248575993236912
 Rigidbody2D:
   serializedVersion: 5
