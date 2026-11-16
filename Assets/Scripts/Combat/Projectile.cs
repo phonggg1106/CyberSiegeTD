@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using AnutoTD.Enemies;
 
@@ -22,11 +23,28 @@ namespace AnutoTD.Combat
         [Range(0.1f, 0.9f)] public float slowPercent = 0.5f;
         public float slowDuration = 2.5f;
 
+        [Header("Cơ chế Laser (Kéo dài Asset, Xuyên thấu)")]
+        public bool isLaser = false;
+        [Tooltip("Thời gian tia laser hiển thị trên màn hình trước khi biến mất")]
+        public float laserDuration = 0.12f;
+        [Tooltip("Tầm bắn xuyên thấu tối đa của tia laser (tính theo đơn vị Unity)")]
+        public float laserRange = 10f;
+        [Tooltip("Độ rộng vùng quét trúng mục tiêu của tia laser")]
+        public float laserHitWidth = 0.25f;
+        [Tooltip("Trục chiều dài của ảnh Laser trong Asset (Y nếu ảnh dọc, X nếu ảnh ngang)")]
+        public bool assetPointsUp = true;
+
         private Transform targetEnemy;
         private float damage = 25f;
         private float speed = 12f;
         private Vector3 moveDirection = Vector3.right;
         private bool hasHit = false;
+
+        // Biến phục vụ hiệu ứng mờ dần của Asset Laser
+        private float laserTimer = 0f;
+        private SpriteRenderer laserSpriteRenderer;
+        private Vector3 initialLaserScale;
+        private Color initialLaserColor;
 
         public void Initialize(Transform target, float dmg, float spd)
         {
@@ -39,11 +57,28 @@ namespace AnutoTD.Combat
                 moveDirection = (target.position - transform.position).normalized;
             }
 
+            // Nếu là Laser: Kéo dài Asset và xử lý xuyên thấu tức thì
+            if (isLaser)
+            {
+                Collider2D col = GetComponent<Collider2D>();
+                if (col != null) col.enabled = false;
+
+                FireLaser();
+                Destroy(gameObject, laserDuration);
+                return;
+            }
+
             Destroy(gameObject, 4f);
         }
 
         private void Update()
         {
+            if (isLaser)
+            {
+                UpdateLaserFade();
+                return;
+            }
+
             if (hasHit) return;
 
             if (targetEnemy != null)
@@ -63,9 +98,92 @@ namespace AnutoTD.Combat
             transform.rotation = Quaternion.Euler(0, 0, angle + rotationOffset);
         }
 
+        private void FireLaser()
+        {
+            // 1. Lưu điểm xuất phát tại nòng súng để quét sát thương
+            Vector3 muzzlePos = transform.position;
+
+            // 2. Xoay Asset theo hướng bắn
+            float angle = Mathf.Atan2(moveDirection.y, moveDirection.x) * Mathf.Rad2Deg;
+            transform.rotation = Quaternion.Euler(0, 0, angle + rotationOffset);
+
+            // 3. Kéo dài Sprite Asset và dịch tâm ra phía trước để không bị giãn ngược về sau
+            laserSpriteRenderer = GetComponent<SpriteRenderer>();
+            if (laserSpriteRenderer != null && laserSpriteRenderer.sprite != null)
+            {
+                laserSpriteRenderer.enabled = true;
+                initialLaserColor = laserSpriteRenderer.color;
+
+                Vector2 spriteSize = laserSpriteRenderer.sprite.bounds.size;
+                Vector3 currentScale = transform.localScale;
+
+                if (assetPointsUp)
+                {
+                    float scaleY = (spriteSize.y > 0) ? (laserRange / spriteSize.y) : laserRange;
+                    transform.localScale = new Vector3(currentScale.x, scaleY, currentScale.z);
+                }
+                else
+                {
+                    float scaleX = (spriteSize.x > 0) ? (laserRange / spriteSize.x) : laserRange;
+                    transform.localScale = new Vector3(scaleX, currentScale.y, currentScale.z);
+                }
+
+                // Dịch chuyển vị trí tia laser tiến lên nửa đoạn đường (bù trừ cho Pivot nằm ở Center)
+                transform.position = muzzlePos + moveDirection * (laserRange * 0.5f);
+
+                initialLaserScale = transform.localScale;
+            }
+
+            // 4. Quét xuyên thấu bắt đầu từ đúng nòng súng (muzzlePos)
+            RaycastHit2D[] hits = Physics2D.CircleCastAll(muzzlePos, laserHitWidth * 0.5f, moveDirection, laserRange);
+            HashSet<EnemyController> hitEnemies = new HashSet<EnemyController>();
+
+            foreach (var hit in hits)
+            {
+                if (hit.collider == null) continue;
+
+                EnemyController enemy = hit.collider.GetComponent<EnemyController>();
+                if (enemy != null && !enemy.IsDead && hitEnemies.Add(enemy))
+                {
+                    enemy.TakeDamage(damage);
+
+                    if (isGlue)
+                    {
+                        enemy.ApplySlow(slowPercent, slowDuration);
+                    }
+
+                    if (hitEffectPrefab != null)
+                    {
+                        Instantiate(hitEffectPrefab, hit.point, Quaternion.identity);
+                    }
+                }
+            }
+        }
+
+        private void UpdateLaserFade()
+        {
+            if (laserSpriteRenderer == null) return;
+
+            laserTimer += Time.deltaTime;
+            float progress = Mathf.Clamp01(laserTimer / laserDuration);
+
+            // Thu hẹp bề ngang của Asset (giữ nguyên chiều dài laserRange) và mờ dần Alpha
+            Vector3 newScale = initialLaserScale;
+            if (assetPointsUp)
+                newScale.x = Mathf.Lerp(initialLaserScale.x, 0f, progress);
+            else
+                newScale.y = Mathf.Lerp(initialLaserScale.y, 0f, progress);
+
+            transform.localScale = newScale;
+
+            Color fadeColor = initialLaserColor;
+            fadeColor.a = Mathf.Lerp(initialLaserColor.a, 0f, progress);
+            laserSpriteRenderer.color = fadeColor;
+        }
+
         private void OnTriggerEnter2D(Collider2D collision)
         {
-            if (hasHit) return;
+            if (isLaser || hasHit) return;
 
             EnemyController enemy = collision.GetComponent<EnemyController>();
             if (enemy != null)
@@ -79,7 +197,6 @@ namespace AnutoTD.Combat
             if (hasHit) return;
             hasHit = true;
 
-            // SINH HIỆU ỨNG TIA LỬA TẠI ĐIỂM VA CHẠM
             if (hitEffectPrefab != null)
             {
                 Instantiate(hitEffectPrefab, transform.position, Quaternion.identity);
@@ -115,6 +232,12 @@ namespace AnutoTD.Combat
             {
                 Gizmos.color = Color.red;
                 Gizmos.DrawWireSphere(transform.position, aoeRadius);
+            }
+
+            if (isLaser)
+            {
+                Gizmos.color = Color.cyan;
+                Gizmos.DrawRay(transform.position, moveDirection * laserRange);
             }
         }
     }

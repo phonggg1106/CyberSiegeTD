@@ -150,6 +150,12 @@ MonoBehaviour:
   isGlue: 0
   slowPercent: 0.5
   slowDuration: 2.5
+  isLaser: 1
+  laserDuration: 0.12
+  laserRange: 10
+  laserWidth: 0.15
+  laserColor: {r: 0.2, g: 0.85, b: 1, a: 1}
+  lineRenderer: {fileID: 0}
 --- !u!50 &2436386618568559483
 Rigidbody2D:
   serializedVersion: 5

@@ -50,7 +50,7 @@ namespace AnutoTD.UI
         {
             if (healthText != null)
             {
-                healthText.text = $"❤️ HP: {currentHealth} / {maxHealth}";
+                healthText.text = $" HP: {currentHealth} / {maxHealth}";
             }
         }
 
