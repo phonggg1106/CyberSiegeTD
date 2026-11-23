@@ -87,7 +87,8 @@ namespace AnutoTD.Towers
             ghostTowerObj.SetActive(false);
 
             // Nếu đang nằm trên một bệ trống hợp lệ
-            if (currentHoveredPlateau != null && !currentHoveredPlateau.isOccupied && currentTowerData != null)
+            if (currentHoveredPlateau != null && !currentHoveredPlateau.isOccupied && currentTowerData != null &&
+                (StageManager.Instance == null || StageManager.Instance.IsTowerAllowed(currentTowerData.towerType)))
             {
                 // Kiểm tra và trừ tiền
                 if (EconomyManager.Instance != null && EconomyManager.Instance.SpendCredits(currentTowerData.cost))

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using AnutoTD.Data;
+using AnutoTD.Combat;
 
 namespace AnutoTD.Enemies
 {
@@ -23,6 +24,7 @@ namespace AnutoTD.Enemies
         private bool isMoving = false;
         private bool isDead = false;
         private bool isBeingTeleported;
+        private float stunnedUntil;
 
         private SpriteRenderer spriteRenderer;
 
@@ -74,6 +76,7 @@ namespace AnutoTD.Enemies
         private void Update()
         {
             if (!isMoving || isDead || isBeingTeleported || waypoints == null || currentWaypointIndex >= waypoints.Count) return;
+            if (Time.time < stunnedUntil) return;
 
             Vector3 targetPos = new Vector3(waypoints[currentWaypointIndex].x, waypoints[currentWaypointIndex].y, 0);
             Vector3 moveDir = (targetPos - transform.position).normalized;
@@ -94,6 +97,12 @@ namespace AnutoTD.Enemies
                     ReachGoal();
                 }
             }
+        }
+
+        public void StunFor(float duration)
+        {
+            if (!isDead && duration > 0f)
+                stunnedUntil = Mathf.Max(stunnedUntil, Time.time + duration);
         }
 
         // KHI NHẬN SÁT THƯƠNG
@@ -271,6 +280,7 @@ namespace AnutoTD.Enemies
 
             OnAnyEnemyDied?.Invoke(this);
             OnAnyEnemyRemoved?.Invoke();
+            DetachHitEffects();
             Destroy(gameObject);
         }
 
@@ -282,7 +292,15 @@ namespace AnutoTD.Enemies
 
             OnAnyEnemyReachedGoal?.Invoke(enemyData.damageToBase);
             OnAnyEnemyRemoved?.Invoke();
+            DetachHitEffects();
             Destroy(gameObject);
+        }
+
+        private void DetachHitEffects()
+        {
+            HitSparkEffect[] effects = GetComponentsInChildren<HitSparkEffect>();
+            foreach (HitSparkEffect effect in effects)
+                effect.DetachFromEnemy();
         }
     }
 }

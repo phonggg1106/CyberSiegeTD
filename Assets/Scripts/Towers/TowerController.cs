@@ -39,6 +39,8 @@ namespace AnutoTD.Towers
         private Color normalGunColor = Color.white;
         private float mineCooldown;
         private float glueCooldown;
+        private float overdriveUntil;
+        private float overdriveMultiplier = 1f;
         private const float MineScatterCooldown = 6f;
         private const float GlueScatterCooldown = 5f;
         private const int MaxMinesOnField = 6;
@@ -51,6 +53,7 @@ namespace AnutoTD.Towers
         public float FireRate => currentFireRate;
         public TargetStrategy Strategy => currentStrategy;
         public bool IsDisabled => isDisabled;
+        public bool IsOverdriven => Time.time < overdriveUntil;
         public bool CanUpgrade =>
             towerData != null &&
             towerData.nextUpgradeData != null;
@@ -128,6 +131,19 @@ namespace AnutoTD.Towers
             disableCoroutine = StartCoroutine(DisableCoroutine(duration));
         }
 
+        public void OverdriveFor(float duration, float fireRateMultiplier)
+        {
+            if (duration <= 0f) return;
+            overdriveUntil = Mathf.Max(overdriveUntil, Time.time + duration);
+            overdriveMultiplier = Mathf.Max(1f, fireRateMultiplier);
+            fireCooldown = Mathf.Min(fireCooldown,
+                1f / (Mathf.Max(0.1f, currentFireRate) * overdriveMultiplier));
+            mineCooldown = Mathf.Min(mineCooldown, MineScatterCooldown / overdriveMultiplier);
+            glueCooldown = Mathf.Min(glueCooldown, GlueScatterCooldown / overdriveMultiplier);
+            if (gunRenderer != null && !isDisabled)
+                gunRenderer.color = new Color(0.65f, 1f, 1f, 1f);
+        }
+
         private IEnumerator DisableCoroutine(float duration)
         {
             isDisabled = true;
@@ -145,13 +161,19 @@ namespace AnutoTD.Towers
 
             if (gunRenderer != null)
             {
-                gunRenderer.color = normalGunColor;
+                gunRenderer.color = IsOverdriven
+                    ? new Color(0.65f, 1f, 1f, 1f) : normalGunColor;
             }
         }
 
         private void Update()
         {
             if (towerData == null) return;
+            if (overdriveMultiplier > 1f && !IsOverdriven)
+            {
+                overdriveMultiplier = 1f;
+                if (gunRenderer != null && !isDisabled) gunRenderer.color = normalGunColor;
+            }
             if (isDisabled) return;
 
             if (towerData.towerType == TowerType.MineLayer)
@@ -160,7 +182,7 @@ namespace AnutoTD.Towers
                 if (mineCooldown <= 0f && Projectile.ActiveMineCount < MaxMinesOnField)
                 {
                     DeployMines(3);
-                    mineCooldown = MineScatterCooldown;
+                    mineCooldown = MineScatterCooldown / overdriveMultiplier;
                 }
                 return;
             }
@@ -170,7 +192,7 @@ namespace AnutoTD.Towers
                 if (glueCooldown <= 0f && Projectile.ActiveGlueCount < MaxGlueOnField)
                 {
                     DeployGroundProjectiles(3, true);
-                    glueCooldown = GlueScatterCooldown;
+                    glueCooldown = GlueScatterCooldown / overdriveMultiplier;
                 }
                 return;
             }
@@ -188,7 +210,7 @@ namespace AnutoTD.Towers
                 if (fireCooldown <= 0f && burstCoroutine == null)
                 {
                     burstCoroutine = StartCoroutine(ShootBurst());
-                    fireCooldown = 1f / currentFireRate;
+                    fireCooldown = 1f / (currentFireRate * overdriveMultiplier);
                 }
             }
         }

@@ -9,6 +9,7 @@ namespace AnutoTD.Core
 
         [SerializeField] private int maxHealth = 20;
         private int currentHealth;
+        private bool stageConfigured;
 
         public int CurrentHealth => currentHealth;
         public int MaxHealth => maxHealth;
@@ -34,7 +35,7 @@ namespace AnutoTD.Core
 
         private void Start()
         {
-            currentHealth = maxHealth;
+            if (!stageConfigured) currentHealth = maxHealth;
             OnHealthChanged?.Invoke(currentHealth, maxHealth);
         }
 
@@ -42,6 +43,7 @@ namespace AnutoTD.Core
         {
             maxHealth = hp;
             currentHealth = hp;
+            stageConfigured = true;
             OnHealthChanged?.Invoke(currentHealth, maxHealth);
         }
 

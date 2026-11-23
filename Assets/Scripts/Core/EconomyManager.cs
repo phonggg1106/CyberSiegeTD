@@ -11,6 +11,7 @@ namespace AnutoTD.Core
 
         [SerializeField] private int startingCredits = 999999;
         private int currentCredits;
+        private bool stageConfigured;
 
         public int CurrentCredits => currentCredits;
         public static event System.Action<int> OnCreditsChanged;
@@ -45,12 +46,13 @@ namespace AnutoTD.Core
         {
             startingCredits = amount;
             currentCredits = amount;
+            stageConfigured = true;
             OnCreditsChanged?.Invoke(currentCredits);
         }
 
         private void Start()
         {
-            currentCredits = startingCredits;
+            if (!stageConfigured) currentCredits = startingCredits;
             OnCreditsChanged?.Invoke(currentCredits);
         }
 

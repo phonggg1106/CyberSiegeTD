@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fdd5d8c37bcee6349ad6970efc78be5d, type: 3}
+  m_Name: StageConfig_02
+  m_EditorClassIdentifier: Assembly-CSharp::AnutoTD.Data.StageConfigSO
+  stageIndex: 2
+  mapIndex: 0
+  startingCredits: 350
+  baseHealth: 22
+  allowedTowers:
+  - 0
+  - 3
+  enemyPreviews:
+  - enemyType: 1
+    traitDescription: Bộ binh cân bằng
+  - enemyType: 0
+    traitDescription: Chậm, nhiều máu
+  - enemyType: 2
+    traitDescription: Rất nhanh, ít máu
+  - enemyType: 3
+    traitDescription: Giáp vật lý
+  waves:
+  - waveNumber: 1
+    bonusCredits: 55
+    enemies:
+    - enemyType: 3
+      delayBeforeSpawn: 0.6
+    - enemyType: 1
+      delayBeforeSpawn: 1.15
+    - enemyType: 0
+      delayBeforeSpawn: 1.15
+    - enemyType: 2
+      delayBeforeSpawn: 1.15
+    - enemyType: 3
+      delayBeforeSpawn: 1.15
+    - enemyType: 1
+      delayBeforeSpawn: 1.15
+    - enemyType: 0
+      delayBeforeSpawn: 1.15
+  - waveNumber: 2
+    bonusCredits: 70
+    enemies:
+    - enemyType: 1
+      delayBeforeSpawn: 0.6
+    - enemyType: 0
+      delayBeforeSpawn: 1.15
+    - enemyType: 2
+      delayBeforeSpawn: 1.15
+    - enemyType: 3
+      delayBeforeSpawn: 1.15
+    - enemyType: 1
+      delayBeforeSpawn: 1.15
+    - enemyType: 0
+      delayBeforeSpawn: 1.15
+    - enemyType: 2
+      delayBeforeSpawn: 1.15
+    - enemyType: 3
+      delayBeforeSpawn: 1.15
+    - enemyType: 1
+      delayBeforeSpawn: 1.15
+  - waveNumber: 3
+    bonusCredits: 85
+    enemies:
+    - enemyType: 0
+      delayBeforeSpawn: 0.6
+    - enemyType: 2
+      delayBeforeSpawn: 1.15
+    - enemyType: 3
+      delayBeforeSpawn: 1.15
+    - enemyType: 1
+      delayBeforeSpawn: 1.15
+    - enemyType: 0
+      delayBeforeSpawn: 1.15
+    - enemyType: 2
+      delayBeforeSpawn: 1.15
+    - enemyType: 3
+      delayBeforeSpawn: 1.15
+    - enemyType: 1
+      delayBeforeSpawn: 1.15
+    - enemyType: 0
+      delayBeforeSpawn: 1.15
+    - enemyType: 2
+      delayBeforeSpawn: 1.15
+    - enemyType: 3
+      delayBeforeSpawn: 1.15

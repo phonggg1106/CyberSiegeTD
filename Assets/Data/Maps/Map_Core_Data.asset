@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfecda9d91791dc42acef8c5fa0450c1, type: 3}
+  m_Name: Map_Core_Data
+  m_EditorClassIdentifier: Assembly-CSharp::AnutoTD.Data.MapDataSO
+  mapId: campaign_core
+  backgroundSprite: {fileID: -7815170192572345056, guid: 8367dd99827a44a4f874d08e576004e2, type: 3}
+  plateauPositions:
+  - {x: -7.10, y: 1.98}
+  - {x: -5.65, y: 2.48}
+  - {x: -1.95, y: 2.33}
+  - {x: -1.45, y: 0.98}
+  - {x: 0.35, y: 1.13}
+  - {x: 1.25, y: 2.28}
+  - {x: 2.55, y: 2.58}
+  - {x: 5.50, y: 2.18}
+  - {x: -6.25, y: 0.73}
+  - {x: -3.90, y: -0.02}
+  - {x: 3.50, y: -0.17}
+  - {x: 5.60, y: 0.73}
+  - {x: -8.05, y: -1.12}
+  - {x: -5.60, y: -1.77}
+  - {x: -4.00, y: -1.22}
+  - {x: -1.65, y: -2.57}
+  - {x: 0.05, y: -2.12}
+  - {x: 3.70, y: -1.42}
+  - {x: 5.50, y: -1.47}
+  waypointPath:
+  - {x: -9.30, y: 0.28}
+  - {x: -8.15, y: 0.28}
+  - {x: -7.50, y: 0.23}
+  - {x: -7.00, y: -0.27}
+  - {x: -6.40, y: -0.67}
+  - {x: -5.70, y: -0.67}
+  - {x: -5.25, y: -0.42}
+  - {x: -5.00, y: 0.33}
+  - {x: -5.00, y: 0.98}
+  - {x: -4.75, y: 1.53}
+  - {x: -4.30, y: 1.73}
+  - {x: -3.65, y: 1.63}
+  - {x: -3.20, y: 1.13}
+  - {x: -2.95, y: 0.23}
+  - {x: -2.60, y: -0.52}
+  - {x: -2.05, y: -1.02}
+  - {x: -1.30, y: -1.07}
+  - {x: -0.60, y: -0.72}
+  - {x: 0.00, y: -0.17}
+  - {x: 0.40, y: -0.22}
+  - {x: 0.90, y: -0.77}
+  - {x: 1.40, y: -0.87}
+  - {x: 2.00, y: -0.47}
+  - {x: 2.30, y: 0.48}
+  - {x: 2.60, y: 1.23}
+  - {x: 3.10, y: 1.53}
+  - {x: 3.65, y: 1.48}
+  - {x: 4.00, y: 0.93}
+  - {x: 4.40, y: 0.23}
+  - {x: 5.20, y: -0.07}
+  - {x: 6.70, y: -0.02}
+  - {x: 8.20, y: -0.02}

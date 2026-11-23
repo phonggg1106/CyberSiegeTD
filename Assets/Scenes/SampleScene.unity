@@ -2488,6 +2488,8 @@ GameObject:
   - component: {fileID: 579454952}
   - component: {fileID: 579454956}
   - component: {fileID: 579454957}
+  - component: {fileID: 579454958}
+  - component: {fileID: 579454959}
   m_Layer: 0
   m_Name: GameController
   m_TagString: Untagged
@@ -2553,6 +2555,43 @@ MonoBehaviour:
     data: {fileID: 11400000, guid: 3eeafff868edf264db8f52eb6be479db, type: 2}
   testEnemyCountPerWave: 5
   testSpawnDelay: 1.2
+--- !u!114 &579454958
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 579454949}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e19bb7aa514456db2f32d4f3af61091, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::AnutoTD.Core.StageManager
+  maps:
+  - {fileID: 11400000, guid: 7474bf0e9c2755c458096da2800c1c6c, type: 2}
+  - {fileID: 11400000, guid: a31da2a51cbc42df8d1b7e752c54f201, type: 2}
+  - {fileID: 11400000, guid: b8f80a2c698a48e49e0644d8f459c602, type: 2}
+  - {fileID: 11400000, guid: c5ea761b8dcc48f4af5ff3028f518103, type: 2}
+  - {fileID: 11400000, guid: d17d5139a02749c0a2496a4db53c2104, type: 2}
+  editorStartingStage: 1
+  resumeSavedStage: 1
+--- !u!114 &579454959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 579454949}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 672d02c345ca1454aaaae307855cdccd, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::AnutoTD.Map.MapManager
+  backgroundRenderer: {fileID: 1445414574}
+  plateauPrefab: {fileID: 2626911626078316234, guid: e1c91aac0a7714b489f904766e3edb4f, type: 3}
+  plateauContainer: {fileID: 1748138029}
+  waypointContainer: {fileID: 106998315}
+  currentMapData: {fileID: 11400000, guid: 7474bf0e9c2755c458096da2800c1c6c, type: 2}
 --- !u!114 &579454953
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6155,6 +6194,8 @@ MonoBehaviour:
   healthText: {fileID: 1897997080}
   creditsText: {fileID: 339294449}
   waveText: {fileID: 315078578}
+  healthFrameSprite: {fileID: 21300000, guid: f252625f974c434193d3988a46b09437, type: 3}
+  healthFillSprite: {fileID: 21300000, guid: 86a724dff3f64da69615d4133acb4fb0, type: 3}
 --- !u!114 &1631069975
 MonoBehaviour:
   m_ObjectHideFlags: 0

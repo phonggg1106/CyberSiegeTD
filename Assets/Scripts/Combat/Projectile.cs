@@ -269,10 +269,7 @@ namespace AnutoTD.Combat
                         enemy.ApplySlow(slowPercent, slowDuration);
                     }
 
-                    if (hitEffectPrefab != null)
-                    {
-                        Instantiate(hitEffectPrefab, hit.point, Quaternion.identity);
-                    }
+                    SpawnHitEffect(enemy, hit.point);
                 }
             }
         }
@@ -342,9 +339,9 @@ namespace AnutoTD.Combat
                 if (collider != null) collider.enabled = false;
             }
 
-            if (hitEffectPrefab != null && !isTeleporter)
+            if (!isTeleporter)
             {
-                Instantiate(hitEffectPrefab, transform.position, Quaternion.identity);
+                SpawnHitEffect(isAOE ? null : directTarget, transform.position);
             }
 
             if (isAOE)
@@ -392,10 +389,7 @@ namespace AnutoTD.Combat
 
             Vector3 impactPosition = directTarget.transform.position;
 
-            if (hitEffectPrefab != null)
-            {
-                Instantiate(hitEffectPrefab, impactPosition, Quaternion.identity);
-            }
+            SpawnHitEffect(directTarget, impactPosition);
 
             directTarget.TakeDamage(damage, damageType);
             bounceHitCount++;
@@ -419,6 +413,23 @@ namespace AnutoTD.Combat
             damage *= bounceDamageMultiplier;
             targetEnemy = nextTarget.transform;
             moveDirection = (targetEnemy.position - transform.position).normalized;
+        }
+
+        private void SpawnHitEffect(EnemyController enemy, Vector3 fallbackPosition)
+        {
+            if (hitEffectPrefab == null) return;
+
+            SpriteRenderer enemyVisual = enemy != null
+                ? enemy.GetComponentInChildren<SpriteRenderer>()
+                : null;
+            Vector3 impactPosition = enemyVisual != null
+                ? enemyVisual.bounds.center
+                : enemy != null ? enemy.transform.position : fallbackPosition;
+
+            GameObject effect = Instantiate(hitEffectPrefab, impactPosition, Quaternion.identity);
+            HitSparkEffect spark = effect.GetComponent<HitSparkEffect>();
+            if (spark != null && enemyVisual != null)
+                spark.AttachToEnemy(enemyVisual);
         }
 
         private EnemyController FindNearestBounceTarget(Vector3 origin)

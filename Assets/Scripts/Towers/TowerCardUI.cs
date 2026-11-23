@@ -46,7 +46,8 @@ namespace AnutoTD.UI
         {
             if (towerData == null) return;
 
-            bool canAfford = currentCredits >= towerData.cost;
+            bool canAfford = currentCredits >= towerData.cost &&
+                (StageManager.Instance == null || StageManager.Instance.IsTowerAllowed(towerData.towerType));
 
             // Nếu có CanvasGroup thì chỉnh độ mờ, không thì chỉnh màu ảnh tối đi
             if (canvasGroup != null)
@@ -67,6 +68,7 @@ namespace AnutoTD.UI
                 Debug.LogWarning($"Thẻ {gameObject.name} chưa gán TowerData hoặc TowerPrefab!");
                 return;
             }
+            if (StageManager.Instance != null && !StageManager.Instance.IsTowerAllowed(towerData.towerType)) return;
 
             if (TowerPlacementManager.Instance != null)
             {

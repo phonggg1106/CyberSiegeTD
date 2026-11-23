@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 6057025663191277102}
   - component: {fileID: 8716106793736584507}
   - component: {fileID: 5918205713778148729}
+  - component: {fileID: 8175262351817850123}
   m_Layer: 0
   m_Name: HitSparks
   m_TagString: Untagged
@@ -33,6 +34,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: -90, y: 0, z: 0}
+--- !u!114 &8175262351817850123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7010433110633292628}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16ab9a10dd1d42d390a0a8ec288abfee, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::AnutoTD.Combat.HitSparkEffect
+  impactSprite: {fileID: 21300000, guid: 23e1abdd78aa4b6481d8e15c0af107d6, type: 3}
+  duration: 0.34
 --- !u!198 &8716106793736584507
 ParticleSystem:
   m_ObjectHideFlags: 0

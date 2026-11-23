@@ -38,6 +38,7 @@ namespace AnutoTD.UI
 
         private Vector3[] starOriginalScales;
         private Coroutine starAnimationCoroutine;
+        private Button levelSelectButton;
 
         private void Awake()
         {
@@ -61,6 +62,13 @@ namespace AnutoTD.UI
 
             retryButton.onClick.AddListener(RestartStage);
             nextButton.onClick.AddListener(GoToNextStage);
+
+            levelSelectButton = Instantiate(retryButton, retryButton.transform.parent);
+            levelSelectButton.gameObject.name = "LevelSelectButton";
+            levelSelectButton.onClick.RemoveAllListeners();
+            TextMeshProUGUI menuLabel = levelSelectButton.GetComponentInChildren<TextMeshProUGUI>();
+            if (menuLabel != null) menuLabel.text = "CHỌN MÀN";
+            levelSelectButton.onClick.AddListener(ReturnToLevelSelect);
         }
 
         private void OnEnable()
@@ -87,6 +95,11 @@ namespace AnutoTD.UI
             if (nextButton != null)
             {
                 nextButton.onClick.RemoveListener(GoToNextStage);
+            }
+
+            if (levelSelectButton != null)
+            {
+                levelSelectButton.onClick.RemoveListener(ReturnToLevelSelect);
             }
         }
 
@@ -121,6 +134,11 @@ namespace AnutoTD.UI
             int earnedStars =
                 CalculateStars(currentHealth, maxHealth);
 
+            if (StageManager.Instance != null)
+            {
+                SaveSystem.RecordWin(StageManager.Instance.CurrentStageIndex, earnedStars);
+            }
+
             titleText.text = "CHIẾN THẮNG";
 
             resultMessageText.text =
@@ -130,8 +148,7 @@ namespace AnutoTD.UI
             SetStars(0);
             ResetStarScales();
 
-            // Chưa có StageManager nên tạm thời ẩn nút này.
-            nextButton.gameObject.SetActive(false);
+            nextButton.gameObject.SetActive(StageManager.Instance != null && StageManager.Instance.HasNextStage);
 
             OpenPopup();
 
@@ -332,8 +349,13 @@ namespace AnutoTD.UI
 
         private void GoToNextStage()
         {
-            // Giai đoạn 9 sẽ thay bằng:
-            // StageManager.Instance.LoadNextStage();
+            if (StageManager.Instance != null) StageManager.Instance.LoadNextStage();
+        }
+
+        private void ReturnToLevelSelect()
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene("LevelSelect");
         }
     }
 }

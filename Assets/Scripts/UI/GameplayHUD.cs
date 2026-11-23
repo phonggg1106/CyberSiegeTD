@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 using AnutoTD.Core;
 
@@ -10,6 +11,12 @@ namespace AnutoTD.UI
         [SerializeField] private TextMeshProUGUI healthText;
         [SerializeField] private TextMeshProUGUI creditsText;
         [SerializeField] private TextMeshProUGUI waveText;
+
+        [Header("Thanh máu nhà chính")]
+        [SerializeField] private Sprite healthFrameSprite;
+        [SerializeField] private Sprite healthFillSprite;
+
+        private Image healthFillImage;
 
         private void OnEnable()
         {
@@ -29,6 +36,9 @@ namespace AnutoTD.UI
 
         private void Start()
         {
+            if (GetComponent<SupportAbilityController>() == null)
+                gameObject.AddComponent<SupportAbilityController>();
+            BuildHealthBar();
             // Khởi tạo hiển thị ban đầu nếu các Manager đã sẵn sàng
             if (BaseHealth.Instance != null)
             {
@@ -48,10 +58,48 @@ namespace AnutoTD.UI
 
         private void UpdateHealthDisplay(int currentHealth, int maxHealth)
         {
-            if (healthText != null)
-            {
-                healthText.text = $" HP: {currentHealth} / {maxHealth}";
-            }
+            if (healthFillImage != null)
+                healthFillImage.fillAmount = maxHealth > 0
+                    ? Mathf.Clamp01((float)currentHealth / maxHealth) : 0f;
+            else if (healthText != null)
+                healthText.text = $"HP: {currentHealth} / {maxHealth}";
+        }
+
+        private void BuildHealthBar()
+        {
+            if (healthFrameSprite == null || healthFillSprite == null) return;
+
+            RectTransform hud = transform.Find("Top_HUD") as RectTransform;
+            if (hud == null) return;
+
+            GameObject frameObject = new GameObject("PlayerHealthBar",
+                typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            RectTransform frameRect = frameObject.GetComponent<RectTransform>();
+            frameRect.SetParent(hud, false);
+            frameRect.anchorMin = frameRect.anchorMax = new Vector2(0f, 1f);
+            frameRect.pivot = new Vector2(0f, 1f);
+            frameRect.anchoredPosition = new Vector2(72f, -14f);
+            frameRect.sizeDelta = new Vector2(300f, 42f);
+            Image frameImage = frameObject.GetComponent<Image>();
+            frameImage.sprite = healthFrameSprite;
+            frameImage.raycastTarget = false;
+
+            GameObject fillObject = new GameObject("HealthFill",
+                typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            RectTransform fillRect = fillObject.GetComponent<RectTransform>();
+            fillRect.SetParent(frameRect, false);
+            fillRect.anchorMin = fillRect.anchorMax = new Vector2(0f, 0.5f);
+            fillRect.pivot = new Vector2(0f, 0.5f);
+            fillRect.anchoredPosition = new Vector2(24f, 0f);
+            fillRect.sizeDelta = new Vector2(252f, 17f);
+            healthFillImage = fillObject.GetComponent<Image>();
+            healthFillImage.sprite = healthFillSprite;
+            healthFillImage.type = Image.Type.Filled;
+            healthFillImage.fillMethod = Image.FillMethod.Horizontal;
+            healthFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+            healthFillImage.raycastTarget = false;
+
+            if (healthText != null) healthText.gameObject.SetActive(false);
         }
 
         private void UpdateCreditsDisplay(int credits)

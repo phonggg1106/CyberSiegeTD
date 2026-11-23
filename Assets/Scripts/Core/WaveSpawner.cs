@@ -104,6 +104,7 @@ namespace AnutoTD.Core
             currentMapData = mapData;
             currentWaveIndex = 0;
             enemiesAliveCount = 0;
+            OnWaveChanged?.Invoke(0, waveList.Count);
         }
 
         public void SpawnNextWave()

@@ -1,0 +1,142 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fdd5d8c37bcee6349ad6970efc78be5d, type: 3}
+  m_Name: StageConfig_15
+  m_EditorClassIdentifier: Assembly-CSharp::AnutoTD.Data.StageConfigSO
+  stageIndex: 15
+  mapIndex: 1
+  startingCredits: 485
+  baseHealth: 20
+  allowedTowers:
+  - 3
+  - 6
+  - 9
+  enemyPreviews:
+  - enemyType: 2
+    traitDescription: Rất nhanh, ít máu
+  - enemyType: 3
+    traitDescription: Giáp vật lý
+  - enemyType: 0
+    traitDescription: Chậm, nhiều máu
+  - enemyType: 1
+    traitDescription: Bộ binh cân bằng
+  - enemyType: 6
+    traitDescription: Vô hiệu hóa tháp
+  waves:
+  - waveNumber: 1
+    bonusCredits: 70
+    enemies:
+    - enemyType: 3
+      delayBeforeSpawn: 0.6
+    - enemyType: 0
+      delayBeforeSpawn: 1.00
+    - enemyType: 1
+      delayBeforeSpawn: 1.00
+    - enemyType: 6
+      delayBeforeSpawn: 1.00
+    - enemyType: 2
+      delayBeforeSpawn: 1.00
+    - enemyType: 3
+      delayBeforeSpawn: 1.00
+    - enemyType: 0
+      delayBeforeSpawn: 1.00
+    - enemyType: 1
+      delayBeforeSpawn: 1.00
+    - enemyType: 6
+      delayBeforeSpawn: 1.00
+  - waveNumber: 2
+    bonusCredits: 85
+    enemies:
+    - enemyType: 0
+      delayBeforeSpawn: 0.6
+    - enemyType: 1
+      delayBeforeSpawn: 1.00
+    - enemyType: 6
+      delayBeforeSpawn: 1.00
+    - enemyType: 2
+      delayBeforeSpawn: 1.00
+    - enemyType: 3
+      delayBeforeSpawn: 1.00
+    - enemyType: 0
+      delayBeforeSpawn: 1.00
+    - enemyType: 1
+      delayBeforeSpawn: 1.00
+    - enemyType: 6
+      delayBeforeSpawn: 1.00
+    - enemyType: 2
+      delayBeforeSpawn: 1.00
+    - enemyType: 3
+      delayBeforeSpawn: 1.00
+    - enemyType: 0
+      delayBeforeSpawn: 1.00
+  - waveNumber: 3
+    bonusCredits: 100
+    enemies:
+    - enemyType: 1
+      delayBeforeSpawn: 0.6
+    - enemyType: 6
+      delayBeforeSpawn: 1.00
+    - enemyType: 2
+      delayBeforeSpawn: 1.00
+    - enemyType: 3
+      delayBeforeSpawn: 1.00
+    - enemyType: 0
+      delayBeforeSpawn: 1.00
+    - enemyType: 1
+      delayBeforeSpawn: 1.00
+    - enemyType: 6
+      delayBeforeSpawn: 1.00
+    - enemyType: 2
+      delayBeforeSpawn: 1.00
+    - enemyType: 3
+      delayBeforeSpawn: 1.00
+    - enemyType: 0
+      delayBeforeSpawn: 1.00
+    - enemyType: 1
+      delayBeforeSpawn: 1.00
+    - enemyType: 6
+      delayBeforeSpawn: 1.00
+    - enemyType: 2
+      delayBeforeSpawn: 1.00
+  - waveNumber: 4
+    bonusCredits: 115
+    enemies:
+    - enemyType: 6
+      delayBeforeSpawn: 0.6
+    - enemyType: 2
+      delayBeforeSpawn: 1.00
+    - enemyType: 3
+      delayBeforeSpawn: 1.00
+    - enemyType: 0
+      delayBeforeSpawn: 1.00
+    - enemyType: 1
+      delayBeforeSpawn: 1.00
+    - enemyType: 6
+      delayBeforeSpawn: 1.00
+    - enemyType: 2
+      delayBeforeSpawn: 1.00
+    - enemyType: 3
+      delayBeforeSpawn: 1.00
+    - enemyType: 0
+      delayBeforeSpawn: 1.00
+    - enemyType: 1
+      delayBeforeSpawn: 1.00
+    - enemyType: 6
+      delayBeforeSpawn: 1.00
+    - enemyType: 2
+      delayBeforeSpawn: 1.00
+    - enemyType: 3
+      delayBeforeSpawn: 1.00
+    - enemyType: 0
+      delayBeforeSpawn: 1.00
+    - enemyType: 1
+      delayBeforeSpawn: 1.00

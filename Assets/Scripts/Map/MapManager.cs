@@ -30,10 +30,9 @@ namespace AnutoTD.Map
         // Nạp bản đồ từ ScriptableObject
         public void LoadMap(MapDataSO mapData)
         {
+            if (mapData == null) return;
             currentMapData = mapData;
             ClearCurrentMap();
-
-            if (mapData == null) return;
 
             // 1. Gán ảnh nền 16:9
             if (backgroundRenderer != null && mapData.backgroundSprite != null)
@@ -48,7 +47,8 @@ namespace AnutoTD.Map
                 {
                     GameObject pObj = Instantiate(plateauPrefab, new Vector3(pos.x, pos.y, 0), Quaternion.identity, plateauContainer);
                     PlateauSlot slot = pObj.GetComponent<PlateauSlot>();
-                    if (slot != null) ActivePlateaus.Add(slot);
+                    if (slot == null) slot = pObj.AddComponent<PlateauSlot>();
+                    ActivePlateaus.Add(slot);
                 }
             }
 
@@ -73,11 +73,19 @@ namespace AnutoTD.Map
 
             if (plateauContainer != null)
             {
-                foreach (Transform child in plateauContainer) Destroy(child.gameObject);
+                foreach (Transform child in plateauContainer)
+                {
+                    child.gameObject.SetActive(false);
+                    Destroy(child.gameObject);
+                }
             }
             if (waypointContainer != null)
             {
-                foreach (Transform child in waypointContainer) Destroy(child.gameObject);
+                foreach (Transform child in waypointContainer)
+                {
+                    child.gameObject.SetActive(false);
+                    Destroy(child.gameObject);
+                }
             }
         }
 
