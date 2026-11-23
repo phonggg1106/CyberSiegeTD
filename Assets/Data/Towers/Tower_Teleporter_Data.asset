@@ -20,4 +20,4 @@ MonoBehaviour:
   fireRate: 0.8
   damage: 25
   projectileSpeed: 12
-  projectilePrefab: {fileID: 1751532638368178107, guid: 5469fe404e9cdd443b575da1541db499, type: 3}
+  projectilePrefab: {fileID: 8000000000000000001, guid: 2f7878e2ab084eb6b755242a42862c99, type: 3}

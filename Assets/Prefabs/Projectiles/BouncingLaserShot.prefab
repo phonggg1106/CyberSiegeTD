@@ -157,6 +157,12 @@ MonoBehaviour:
   laserRange: 10
   laserHitWidth: 0.25
   assetPointsUp: 1
+  isBouncingLaser: 1
+  maxBounceTargets: 4
+  bounceRange: 2.5
+  bounceDamageMultiplier: 0.8
+  isTeleporter: 0
+  teleportBackDistance: 3
 --- !u!50 &6505472327653254728
 Rigidbody2D:
   serializedVersion: 5

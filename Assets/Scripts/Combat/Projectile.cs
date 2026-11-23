@@ -42,6 +42,16 @@ namespace AnutoTD.Combat
         [Tooltip("Trục chiều dài của ảnh Laser trong Asset (Y nếu ảnh dọc, X nếu ảnh ngang)")]
         public bool assetPointsUp = true;
 
+        [Header("Cơ chế Bouncing Laser")]
+        public bool isBouncingLaser = false;
+        [Min(1)] public int maxBounceTargets = 4;
+        [Min(0.1f)] public float bounceRange = 2.5f;
+        [Range(0.1f, 1f)] public float bounceDamageMultiplier = 0.8f;
+
+        [Header("Cơ chế Teleporter")]
+        public bool isTeleporter = false;
+        [Min(0.1f)] public float teleportBackDistance = 3f;
+
         private Transform targetEnemy;
         private float damage = 25f;
         private float speed = 12f;
@@ -53,6 +63,10 @@ namespace AnutoTD.Combat
         private SpriteRenderer laserSpriteRenderer;
         private Vector3 initialLaserScale;
         private Color initialLaserColor;
+
+        private readonly HashSet<EnemyController> bouncedEnemies =
+            new HashSet<EnemyController>();
+        private int bounceHitCount = 0;
 
         public void Initialize(Transform target, float dmg, float spd)
         {
@@ -95,7 +109,7 @@ namespace AnutoTD.Combat
 
                 if (Vector2.Distance(transform.position, targetEnemy.position) < 0.25f)
                 {
-                    HitTarget(targetEnemy.GetComponent<EnemyController>());
+                    HitTarget(targetEnemy.GetComponentInParent<EnemyController>());
                     return;
                 }
             }
@@ -193,16 +207,23 @@ namespace AnutoTD.Combat
         {
             if (isLaser || hasHit) return;
 
-            EnemyController enemy = collision.GetComponent<EnemyController>();
+            EnemyController enemy = collision.GetComponentInParent<EnemyController>();
             if (enemy != null)
             {
                 if (isMine && enemy.IsFlying) return;
+                if (isBouncingLaser && bouncedEnemies.Contains(enemy)) return;
                 HitTarget(enemy);
             }
         }
 
         private void HitTarget(EnemyController directTarget)
         {
+            if (isBouncingLaser)
+            {
+                HitBouncingTarget(directTarget);
+                return;
+            }
+
             if (hasHit) return;
             hasHit = true;
 
@@ -231,10 +252,94 @@ namespace AnutoTD.Combat
                     {
                         directTarget.ApplySlow(slowPercent, slowDuration);
                     }
+
+                    if (isTeleporter && !directTarget.IsDead)
+                    {
+                        directTarget.TeleportBack(teleportBackDistance);
+                    }
                 }
             }
 
             Destroy(gameObject);
+        }
+
+        private void HitBouncingTarget(EnemyController directTarget)
+        {
+            if (hasHit || directTarget == null || directTarget.IsDead)
+            {
+                return;
+            }
+
+            if (!bouncedEnemies.Add(directTarget))
+            {
+                return;
+            }
+
+            Vector3 impactPosition = directTarget.transform.position;
+
+            if (hitEffectPrefab != null)
+            {
+                Instantiate(hitEffectPrefab, impactPosition, Quaternion.identity);
+            }
+
+            directTarget.TakeDamage(damage, damageType);
+            bounceHitCount++;
+
+            if (bounceHitCount >= maxBounceTargets)
+            {
+                hasHit = true;
+                Destroy(gameObject);
+                return;
+            }
+
+            EnemyController nextTarget = FindNearestBounceTarget(impactPosition);
+            if (nextTarget == null)
+            {
+                hasHit = true;
+                Destroy(gameObject);
+                return;
+            }
+
+            transform.position = impactPosition;
+            damage *= bounceDamageMultiplier;
+            targetEnemy = nextTarget.transform;
+            moveDirection = (targetEnemy.position - transform.position).normalized;
+        }
+
+        private EnemyController FindNearestBounceTarget(Vector3 origin)
+        {
+            Collider2D[] nearbyColliders = Physics2D.OverlapCircleAll(
+                origin,
+                bounceRange
+            );
+
+            EnemyController nearestEnemy = null;
+            float nearestSqrDistance = float.MaxValue;
+
+            foreach (Collider2D nearbyCollider in nearbyColliders)
+            {
+                if (nearbyCollider == null) continue;
+
+                EnemyController enemy =
+                    nearbyCollider.GetComponentInParent<EnemyController>();
+
+                if (enemy == null || enemy.IsDead || bouncedEnemies.Contains(enemy))
+                {
+                    continue;
+                }
+
+                float sqrDistance = (
+                    enemy.transform.position - origin
+                ).sqrMagnitude;
+
+                if (sqrDistance < nearestSqrDistance)
+                {
+                    nearestSqrDistance = sqrDistance;
+                    nearestEnemy = enemy;
+                }
+            }
+
+            return nearestEnemy;
         }
 
         private void OnDrawGizmosSelected()
@@ -249,6 +354,12 @@ namespace AnutoTD.Combat
             {
                 Gizmos.color = Color.cyan;
                 Gizmos.DrawRay(transform.position, moveDirection * laserRange);
+            }
+
+            if (isBouncingLaser)
+            {
+                Gizmos.color = Color.magenta;
+                Gizmos.DrawWireSphere(transform.position, bounceRange);
             }
         }
     }

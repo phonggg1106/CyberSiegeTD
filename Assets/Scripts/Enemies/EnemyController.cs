@@ -146,6 +146,73 @@ namespace AnutoTD.Enemies
             StartCoroutine(SlowCoroutine(slowPercent, duration));
         }
 
+        /// <summary>
+        /// Đẩy quái lùi lại dọc theo chính tuyến đường đang đi.
+        /// Trả về false nếu quái không còn di chuyển hoặc đường đi không hợp lệ.
+        /// </summary>
+        public bool TeleportBack(float distance)
+        {
+            if (isDead || !isMoving || distance <= 0f || waypoints == null || waypoints.Count < 2)
+            {
+                return false;
+            }
+
+            Vector2 rewoundPosition = transform.position;
+            float remainingDistance = distance;
+
+            // currentWaypointIndex là điểm quái đang tiến tới, vì vậy điểm ngay
+            // phía sau nó nằm ở currentWaypointIndex - 1.
+            int previousWaypointIndex = Mathf.Clamp(
+                currentWaypointIndex - 1,
+                0,
+                waypoints.Count - 1
+            );
+
+            while (remainingDistance > 0.001f)
+            {
+                Vector2 previousWaypoint = waypoints[previousWaypointIndex];
+                float distanceToWaypoint = Vector2.Distance(
+                    rewoundPosition,
+                    previousWaypoint
+                );
+
+                if (distanceToWaypoint > remainingDistance)
+                {
+                    rewoundPosition = Vector2.MoveTowards(
+                        rewoundPosition,
+                        previousWaypoint,
+                        remainingDistance
+                    );
+                    remainingDistance = 0f;
+                    break;
+                }
+
+                rewoundPosition = previousWaypoint;
+                remainingDistance -= distanceToWaypoint;
+
+                if (previousWaypointIndex == 0)
+                {
+                    break;
+                }
+
+                previousWaypointIndex--;
+            }
+
+            transform.position = new Vector3(
+                rewoundPosition.x,
+                rewoundPosition.y,
+                transform.position.z
+            );
+
+            // Sau khi bị đẩy lùi, quái tiếp tục tiến về waypoint kế tiếp.
+            currentWaypointIndex = Mathf.Min(
+                previousWaypointIndex + 1,
+                waypoints.Count - 1
+            );
+
+            return true;
+        }
+
         private IEnumerator SlowCoroutine(float slowPercent, float duration)
         {
             currentSpeed = enemyData.moveSpeed * (1f - slowPercent);
