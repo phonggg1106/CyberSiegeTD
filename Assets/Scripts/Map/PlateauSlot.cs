@@ -18,6 +18,8 @@ namespace AnutoTD.Map
 
         public void PlaceTower(GameObject tower)
         {
+            if (tower == null) return;
+
             currentTower = tower;
             isOccupied = true;
             tower.transform.position = transform.position;
@@ -25,6 +27,11 @@ namespace AnutoTD.Map
             // Báo cho tháp biết nó đang đứng trên bệ này
             TowerController tc = tower.GetComponent<TowerController>();
             if (tc != null) tc.SetPlateau(this);
+        }
+
+        public void ReplaceTower(GameObject upgradedTower)
+        {
+            PlaceTower(upgradedTower);
         }
 
         public void ClearTower()

@@ -1527,7 +1527,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Credits: 300$'
+  m_text: 'Credits: 999999$'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -2577,7 +2577,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3493bc03e55f6b140b12f475ce91e22d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnutoTD.Core.EconomyManager
-  startingCredits: 300
+  startingCredits: 999999
 --- !u!114 &579454955
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4940,11 +4940,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3433272667117231826, guid: e1c91aac0a7714b489f904766e3edb4f, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -3.9
+      value: -3.81
       objectReference: {fileID: 0}
     - target: {fileID: 3433272667117231826, guid: e1c91aac0a7714b489f904766e3edb4f, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.53
+      value: -0.488
       objectReference: {fileID: 0}
     - target: {fileID: 3433272667117231826, guid: e1c91aac0a7714b489f904766e3edb4f, type: 3}
       propertyPath: m_LocalPosition.z

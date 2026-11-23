@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using AnutoTD.Data;
 using AnutoTD.Combat;
@@ -34,7 +35,14 @@ namespace AnutoTD.Towers
         private LineRenderer selectionRangeCircle;
         private bool isDisabled;
         private Coroutine disableCoroutine;
+        private Coroutine burstCoroutine;
         private Color normalGunColor = Color.white;
+        private float mineCooldown;
+        private float glueCooldown;
+        private const float MineScatterCooldown = 6f;
+        private const float GlueScatterCooldown = 5f;
+        private const int MaxMinesOnField = 6;
+        private const int MaxGlueOnField = 6;
 
         public TowerDataSO Data => towerData;
         public int Level => currentLevel;
@@ -43,6 +51,9 @@ namespace AnutoTD.Towers
         public float FireRate => currentFireRate;
         public TargetStrategy Strategy => currentStrategy;
         public bool IsDisabled => isDisabled;
+        public bool CanUpgrade =>
+            towerData != null &&
+            towerData.nextUpgradeData != null;
 
         public static event System.Action<TowerController> OnTowerSelected;
         public static event System.Action OnTowerDeselected;
@@ -67,15 +78,37 @@ namespace AnutoTD.Towers
 
         private void Start()
         {
-            if (towerData != null)
+            InitializeRuntimeStats();
+            if (towerData != null && towerData.towerType == TowerType.MineLayer)
             {
-                currentDamage = towerData.damage;
-                currentRange = towerData.attackRange;
-                currentFireRate = towerData.fireRate;
-
-                if (gunRenderer != null && towerData.gunSprite != null)
-                    gunRenderer.sprite = towerData.gunSprite;
+                DeployMines(3);
+                mineCooldown = MineScatterCooldown;
             }
+            if (IsGroundGlueTower)
+            {
+                DeployGroundProjectiles(3, true);
+                glueCooldown = GlueScatterCooldown;
+            }
+        }
+
+        private bool IsGroundGlueTower => towerData != null &&
+            (towerData.towerType == TowerType.GlueGun || towerData.towerType == TowerType.GlueTower);
+
+        private void InitializeRuntimeStats()
+        {
+            if (towerData == null) return;
+
+            currentLevel = 1;
+            currentDamage = towerData.damage;
+            currentRange = towerData.attackRange;
+            currentFireRate = towerData.fireRate;
+
+            if (gunRenderer != null && towerData.gunSprite != null)
+            {
+                gunRenderer.sprite = towerData.gunSprite;
+            }
+
+            DrawRangeCircle(currentRange);
         }
 
         public void SetPlateau(PlateauSlot plateau)
@@ -121,6 +154,27 @@ namespace AnutoTD.Towers
             if (towerData == null) return;
             if (isDisabled) return;
 
+            if (towerData.towerType == TowerType.MineLayer)
+            {
+                mineCooldown -= Time.deltaTime;
+                if (mineCooldown <= 0f && Projectile.ActiveMineCount < MaxMinesOnField)
+                {
+                    DeployMines(3);
+                    mineCooldown = MineScatterCooldown;
+                }
+                return;
+            }
+            if (IsGroundGlueTower)
+            {
+                glueCooldown -= Time.deltaTime;
+                if (glueCooldown <= 0f && Projectile.ActiveGlueCount < MaxGlueOnField)
+                {
+                    DeployGroundProjectiles(3, true);
+                    glueCooldown = GlueScatterCooldown;
+                }
+                return;
+            }
+
             if (currentTarget == null || !IsTargetInRange(currentTarget))
             {
                 currentTarget = FindBestTarget();
@@ -131,9 +185,9 @@ namespace AnutoTD.Towers
                 RotateGunTowards(currentTarget.position);
 
                 fireCooldown -= Time.deltaTime;
-                if (fireCooldown <= 0f)
+                if (fireCooldown <= 0f && burstCoroutine == null)
                 {
-                    Shoot();
+                    burstCoroutine = StartCoroutine(ShootBurst());
                     fireCooldown = 1f / currentFireRate;
                 }
             }
@@ -157,8 +211,34 @@ namespace AnutoTD.Towers
             Projectile proj = projObj.GetComponent<Projectile>();
             if (proj != null)
             {
-                proj.Initialize(currentTarget, currentDamage, towerData.projectileSpeed);
+                proj.Initialize(currentTarget, currentDamage, towerData.projectileSpeed, transform.position);
             }
+        }
+
+        private IEnumerator ShootBurst()
+        {
+            int projectileCount = Mathf.Max(1, towerData.projectilesPerBurst);
+
+            for (int i = 0; i < projectileCount; i++)
+            {
+                if (isDisabled) break;
+
+                if (currentTarget == null || !IsTargetInRange(currentTarget))
+                {
+                    currentTarget = FindBestTarget();
+                }
+
+                if (currentTarget == null) break;
+
+                Shoot();
+
+                if (i < projectileCount - 1 && towerData.burstInterval > 0f)
+                {
+                    yield return new WaitForSeconds(towerData.burstInterval);
+                }
+            }
+
+            burstCoroutine = null;
         }
 
         // CHỌN MỤC TIÊU THEO 5 CHIẾN THUẬT (First, Last, Closest, Strongest, Weakest)
@@ -171,7 +251,7 @@ namespace AnutoTD.Towers
             foreach (var hit in hits)
             {
                 EnemyController enemy = hit.GetComponent<EnemyController>();
-                if (enemy == null || enemy.IsDead) continue;
+                if (enemy == null || enemy.IsDead || enemy.IsBeingTeleported) continue;
 
                 float dist = Vector2.Distance(transform.position, enemy.transform.position);
 
@@ -215,7 +295,7 @@ namespace AnutoTD.Towers
         {
             if (target == null) return false;
             EnemyController enemy = target.GetComponent<EnemyController>();
-            if (enemy != null && enemy.IsDead) return false;
+            if (enemy != null && (enemy.IsDead || enemy.IsBeingTeleported)) return false;
             return Vector2.Distance(transform.position, target.position) <= currentRange;
         }
 
@@ -256,6 +336,167 @@ namespace AnutoTD.Towers
         }
 
         public int GetEnhanceCost() => (int)(towerData.cost * 0.5f * currentLevel);
+
+        public int GetUpgradeCost()
+        {
+            return CanUpgrade ? Mathf.Max(0, towerData.upgradeCost) : 0;
+        }
+
+        public TowerController Upgrade()
+        {
+            if (!CanUpgrade || EconomyManager.Instance == null)
+            {
+                return null;
+            }
+
+            int upgradeCost = GetUpgradeCost();
+            if (!EconomyManager.Instance.SpendCredits(upgradeCost))
+            {
+                return null;
+            }
+
+            TowerDataSO previousData = towerData;
+            GameObject upgradeTemplate = previousData.nextUpgradePrefab;
+
+            if (burstCoroutine != null)
+            {
+                StopCoroutine(burstCoroutine);
+                burstCoroutine = null;
+            }
+
+            ApplyUpgradeTemplate(upgradeTemplate);
+            towerData = previousData.nextUpgradeData;
+            currentTarget = null;
+            fireCooldown = 0f;
+            InitializeRuntimeStats();
+            if (towerData.towerType == TowerType.MineLayer)
+            {
+                DeployMines(3);
+                mineCooldown = MineScatterCooldown;
+            }
+            if (IsGroundGlueTower)
+            {
+                DeployGroundProjectiles(3, true);
+                glueCooldown = GlueScatterCooldown;
+            }
+            SelectThisTower();
+
+            Debug.Log(
+                $"<color=cyan>[Nâng cấp]</color> " +
+                $"{previousData.towerName} → {towerData.towerName}"
+            );
+
+            return this;
+        }
+
+        private void DeployMines(int count)
+        {
+            DeployGroundProjectiles(count, false);
+        }
+
+        private void DeployGroundProjectiles(int count, bool glue)
+        {
+            if (towerData.projectilePrefab == null || WaveSpawner.Instance == null ||
+                WaveSpawner.Instance.CurrentMapData == null) return;
+            List<Vector2> path = WaveSpawner.Instance.CurrentMapData.waypointPath;
+            if (path == null || path.Count < 2) return;
+
+            // Tìm điểm trên đường đi gần tháp nhất, rồi rải đều theo chiều đường.
+            float nearestDistance = float.MaxValue;
+            float nearestPathDistance = 0f;
+            float traversed = 0f;
+            for (int i = 1; i < path.Count; i++)
+            {
+                Vector2 a = path[i - 1];
+                Vector2 b = path[i];
+                Vector2 segment = b - a;
+                float length = segment.magnitude;
+                if (length < 0.001f) continue;
+                float t = Mathf.Clamp01(Vector2.Dot((Vector2)transform.position - a, segment) / segment.sqrMagnitude);
+                float sqrDistance = ((Vector2)transform.position - (a + segment * t)).sqrMagnitude;
+                if (sqrDistance < nearestDistance)
+                {
+                    nearestDistance = sqrDistance;
+                    nearestPathDistance = traversed + length * t;
+                }
+                traversed += length;
+            }
+
+            if (nearestDistance > currentRange * currentRange) return;
+
+            int deployed = 0;
+            for (int i = 0; i < 12 && deployed < count &&
+                (glue ? Projectile.ActiveGlueCount < MaxGlueOnField : Projectile.ActiveMineCount < MaxMinesOnField); i++)
+            {
+                float offset = (i == 0 ? 0f : (i % 2 == 1 ? 1f : -1f) * ((i + 1) / 2) * 0.8f);
+                Vector3 position = PointAlongPath(path, Mathf.Clamp(nearestPathDistance + offset, 0f, traversed));
+                if (Vector2.Distance(position, transform.position) > currentRange ||
+                    (glue ? Projectile.IsGlueNear(position, 0.55f) : Projectile.IsMineNear(position, 0.55f))) continue;
+                Vector3 launchPosition = firePoint != null ? firePoint.position : transform.position;
+                GameObject mine = Instantiate(towerData.projectilePrefab, launchPosition, Quaternion.identity);
+                Projectile projectile = mine.GetComponent<Projectile>();
+                if (projectile != null)
+                {
+                    if (glue) projectile.LaunchGlue(position, deployed * 0.14f);
+                    else projectile.LaunchMine(position, currentDamage, deployed * 0.14f);
+                    deployed++;
+                }
+                else Destroy(mine);
+            }
+        }
+
+        private static Vector3 PointAlongPath(List<Vector2> path, float distance)
+        {
+            for (int i = 1; i < path.Count; i++)
+            {
+                Vector3 a = path[i - 1];
+                Vector3 b = path[i];
+                float length = Vector3.Distance(a, b);
+                if (distance <= length) return Vector3.Lerp(a, b, length > 0f ? distance / length : 0f);
+                distance -= length;
+            }
+            return path[path.Count - 1];
+        }
+
+        private void ApplyUpgradeTemplate(GameObject upgradeTemplate)
+        {
+            if (upgradeTemplate == null) return;
+
+            transform.localScale = upgradeTemplate.transform.localScale;
+
+            TowerController templateController =
+                upgradeTemplate.GetComponent<TowerController>();
+
+            if (templateController != null)
+            {
+                rotationOffset = templateController.rotationOffset;
+
+                if (firePoint != null && templateController.firePoint != null)
+                {
+                    firePoint.localPosition =
+                        templateController.firePoint.localPosition;
+                }
+
+                if (gunRenderer != null && templateController.gunRenderer != null)
+                {
+                    gunRenderer.sortingLayerID =
+                        templateController.gunRenderer.sortingLayerID;
+                    gunRenderer.sortingOrder =
+                        templateController.gunRenderer.sortingOrder;
+                }
+            }
+
+            CircleCollider2D currentCollider = GetComponent<CircleCollider2D>();
+            CircleCollider2D templateCollider =
+                upgradeTemplate.GetComponent<CircleCollider2D>();
+
+            if (currentCollider != null && templateCollider != null)
+            {
+                currentCollider.offset = templateCollider.offset;
+                currentCollider.radius = templateCollider.radius;
+                currentCollider.isTrigger = true;
+            }
+        }
 
         // Bán tháp
         public void Sell()

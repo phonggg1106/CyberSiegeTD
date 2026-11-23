@@ -152,6 +152,8 @@ MonoBehaviour:
   slowDuration: 2.5
   damageType: 0
   isMine: 0
+  isGroundGlue: 1
+  glueLifetime: 5
   isLaser: 0
   laserDuration: 0.12
   laserRange: 10

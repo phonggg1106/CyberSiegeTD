@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections;
 using UnityEngine;
 using AnutoTD.Enemies;
 using AnutoTD.Data;
@@ -9,6 +10,24 @@ namespace AnutoTD.Combat
     [RequireComponent(typeof(Rigidbody2D))]
     public class Projectile : MonoBehaviour
     {
+        private static readonly HashSet<Projectile> ActiveMines = new HashSet<Projectile>();
+        private static readonly HashSet<Projectile> ActiveGluePatches = new HashSet<Projectile>();
+        public static int ActiveMineCount => ActiveMines.Count;
+        public static int ActiveGlueCount => ActiveGluePatches.Count;
+        public static bool IsMineNear(Vector3 position, float radius)
+        {
+            foreach (Projectile mine in ActiveMines)
+                if (mine != null && Vector2.Distance(mine.mineLandingPosition, position) < radius)
+                    return true;
+            return false;
+        }
+        public static bool IsGlueNear(Vector3 position, float radius)
+        {
+            foreach (Projectile patch in ActiveGluePatches)
+                if (patch != null && Vector2.Distance(patch.mineLandingPosition, position) < radius)
+                    return true;
+            return false;
+        }
         [Header("Góc bù trừ nòng đạn")]
         public float rotationOffset = -90f;
 
@@ -30,6 +49,8 @@ namespace AnutoTD.Combat
         [Header("Cơ chế Mìn")]
         [Tooltip("Mìn dưới đất không thể tác động lên quái bay")]
         public bool isMine = false;
+        public bool isGroundGlue = false;
+        [Min(0.1f)] public float glueLifetime = 5f;
 
         [Header("Cơ chế Laser (Kéo dài Asset, Xuyên thấu)")]
         public bool isLaser = false;
@@ -53,6 +74,7 @@ namespace AnutoTD.Combat
         [Min(0.1f)] public float teleportBackDistance = 3f;
 
         private Transform targetEnemy;
+        private Vector3 sourceTowerPosition;
         private float damage = 25f;
         private float speed = 12f;
         private Vector3 moveDirection = Vector3.right;
@@ -67,10 +89,75 @@ namespace AnutoTD.Combat
         private readonly HashSet<EnemyController> bouncedEnemies =
             new HashSet<EnemyController>();
         private int bounceHitCount = 0;
+        private Vector3 mineLandingPosition;
+        private bool mineLanded;
 
-        public void Initialize(Transform target, float dmg, float spd)
+        public void LaunchMine(Vector3 landingPosition, float dmg, float delay)
+        {
+            LaunchGround(landingPosition, dmg, delay, false);
+        }
+
+        public void LaunchGlue(Vector3 landingPosition, float delay)
+        {
+            LaunchGround(landingPosition, 0f, delay, true);
+        }
+
+        private void LaunchGround(Vector3 landingPosition, float dmg, float delay, bool glue)
+        {
+            damage = dmg;
+            hasHit = false;
+            mineLanded = false;
+            mineLandingPosition = landingPosition;
+            if (glue) ActiveGluePatches.Add(this);
+            else ActiveMines.Add(this);
+            CircleCollider2D collider = GetComponent<CircleCollider2D>();
+            if (collider != null) collider.enabled = false;
+            StartCoroutine(ScatterMine(delay));
+        }
+
+        private IEnumerator ScatterMine(float delay)
+        {
+            if (delay > 0f) yield return new WaitForSeconds(delay);
+            Vector3 start = transform.position;
+            const float travelTime = 0.45f;
+            float elapsed = 0f;
+            while (elapsed < travelTime)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / travelTime);
+                transform.position = Vector3.Lerp(start, mineLandingPosition, t) +
+                    Vector3.up * (Mathf.Sin(t * Mathf.PI) * 0.65f);
+                yield return null;
+            }
+
+            transform.position = mineLandingPosition;
+            mineLanded = true;
+            if (isGroundGlue)
+            {
+                SpriteRenderer visual = GetComponent<SpriteRenderer>();
+                if (visual != null)
+                {
+                    Color color = visual.color;
+                    color.a = 0.55f;
+                    visual.color = color;
+                    visual.sortingOrder = 2;
+                }
+                Destroy(gameObject, glueLifetime);
+            }
+            CircleCollider2D collider = GetComponent<CircleCollider2D>();
+            if (collider != null) collider.enabled = true;
+        }
+
+        private void OnDestroy()
+        {
+            ActiveMines.Remove(this);
+            ActiveGluePatches.Remove(this);
+        }
+
+        public void Initialize(Transform target, float dmg, float spd, Vector3 towerPosition)
         {
             targetEnemy = target;
+            sourceTowerPosition = towerPosition;
             damage = dmg;
             speed = (spd > 0) ? spd : 12f;
 
@@ -90,11 +177,12 @@ namespace AnutoTD.Combat
                 return;
             }
 
-            Destroy(gameObject, 4f);
+            if (!isMine && !isGroundGlue) Destroy(gameObject, 4f);
         }
 
         private void Update()
         {
+            if (isMine || isGroundGlue) return;
             if (isLaser)
             {
                 UpdateLaserFade();
@@ -102,6 +190,13 @@ namespace AnutoTD.Combat
             }
 
             if (hasHit) return;
+
+            if (isTeleporter && (targetEnemy == null ||
+                targetEnemy.GetComponentInParent<EnemyController>()?.IsBeingTeleported == true))
+            {
+                Destroy(gameObject);
+                return;
+            }
 
             if (targetEnemy != null)
             {
@@ -205,11 +300,22 @@ namespace AnutoTD.Combat
 
         private void OnTriggerEnter2D(Collider2D collision)
         {
-            if (isLaser || hasHit) return;
+            if (isLaser || hasHit || ((isMine || isGroundGlue) && !mineLanded)) return;
 
             EnemyController enemy = collision.GetComponentInParent<EnemyController>();
             if (enemy != null)
             {
+                if (isGroundGlue)
+                {
+                    if (!enemy.IsDead && !enemy.IsFlying) enemy.ApplySlow(slowPercent, slowDuration);
+                    return;
+                }
+                if (isTeleporter && enemy.transform != targetEnemy) return;
+                if (isTeleporter && enemy.IsBeingTeleported)
+                {
+                    Destroy(gameObject);
+                    return;
+                }
                 if (isMine && enemy.IsFlying) return;
                 if (isBouncingLaser && bouncedEnemies.Contains(enemy)) return;
                 HitTarget(enemy);
@@ -227,7 +333,16 @@ namespace AnutoTD.Combat
             if (hasHit) return;
             hasHit = true;
 
-            if (hitEffectPrefab != null)
+            if (isTeleporter)
+            {
+                // Unity chỉ hủy object ở cuối frame; tắt hình và collider ngay lúc trúng.
+                SpriteRenderer visual = GetComponent<SpriteRenderer>();
+                if (visual != null) visual.enabled = false;
+                Collider2D collider = GetComponent<Collider2D>();
+                if (collider != null) collider.enabled = false;
+            }
+
+            if (hitEffectPrefab != null && !isTeleporter)
             {
                 Instantiate(hitEffectPrefab, transform.position, Quaternion.identity);
             }
@@ -255,7 +370,7 @@ namespace AnutoTD.Combat
 
                     if (isTeleporter && !directTarget.IsDead)
                     {
-                        directTarget.TeleportBack(teleportBackDistance);
+                        directTarget.PullToTowerAndReturn(sourceTowerPosition, 0.65f);
                     }
                 }
             }

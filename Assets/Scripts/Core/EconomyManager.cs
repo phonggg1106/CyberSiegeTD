@@ -5,9 +5,11 @@ namespace AnutoTD.Core
 {
     public class EconomyManager : MonoBehaviour
     {
+        private const int UpgradeTestingCredits = 999999;
+
         public static EconomyManager Instance { get; private set; }
 
-        [SerializeField] private int startingCredits = 300;
+        [SerializeField] private int startingCredits = 999999;
         private int currentCredits;
 
         public int CurrentCredits => currentCredits;
@@ -15,8 +17,18 @@ namespace AnutoTD.Core
 
         private void Awake()
         {
-            if (Instance == null) Instance = this;
-            else Destroy(gameObject);
+            if (Instance == null)
+            {
+                Instance = this;
+
+                // Tạm ép tiền test để giá trị 300 đang serialize trong Scene
+                // không ghi đè quá trình thử toàn bộ chuỗi Upgrade.
+                startingCredits = UpgradeTestingCredits;
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
 
         private void OnEnable()

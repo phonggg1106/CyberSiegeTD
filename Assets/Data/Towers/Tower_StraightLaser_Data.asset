@@ -21,3 +21,6 @@ MonoBehaviour:
   damage: 25
   projectileSpeed: 25
   projectilePrefab: {fileID: 6579632608486761649, guid: b2d0cd68f595c854b9d67e995dfbbd47, type: 3}
+  nextUpgradeData: {fileID: 11400000, guid: f1036a5c128089e4c9b19e36a2a96188, type: 2}
+  nextUpgradePrefab: {fileID: 1159291402639714, guid: ebee7dc44b340304f8e158da0b57b68e, type: 3}
+  upgradeCost: 200

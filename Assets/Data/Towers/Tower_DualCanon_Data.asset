@@ -20,4 +20,9 @@ MonoBehaviour:
   fireRate: 2.2
   damage: 50
   projectileSpeed: 14
+  projectilesPerBurst: 2
+  burstInterval: 0.08
   projectilePrefab: {fileID: 2061818565742277576, guid: edfeb62736743bc4ea15dcbb1f698291, type: 3}
+  nextUpgradeData: {fileID: 11400000, guid: 1833e32dd0708f7438a9821946450a6d, type: 2}
+  nextUpgradePrefab: {fileID: 842098259570503117, guid: 8b21816332d26284aaa3e70a7e6bc7ae, type: 3}
+  upgradeCost: 180

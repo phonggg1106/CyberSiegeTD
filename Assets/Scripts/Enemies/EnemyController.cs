@@ -22,6 +22,7 @@ namespace AnutoTD.Enemies
         private float currentSpeed;
         private bool isMoving = false;
         private bool isDead = false;
+        private bool isBeingTeleported;
 
         private SpriteRenderer spriteRenderer;
 
@@ -30,6 +31,7 @@ namespace AnutoTD.Enemies
         public float MaxHealth => enemyData != null ? enemyData.maxHealth : 0f;
         public bool IsFlying => enemyData != null && enemyData.isFlying;
         public bool IsDead => isDead;
+        public bool IsBeingTeleported => isBeingTeleported;
 
         public static event System.Action<EnemyController> OnAnyEnemyDied;
         public static event System.Action<int> OnAnyEnemyReachedGoal;
@@ -46,6 +48,7 @@ namespace AnutoTD.Enemies
             waypoints = path;
             currentWaypointIndex = 0;
             isDead = false;
+            isBeingTeleported = false;
 
             if (enemyData != null)
             {
@@ -70,7 +73,7 @@ namespace AnutoTD.Enemies
 
         private void Update()
         {
-            if (!isMoving || isDead || waypoints == null || currentWaypointIndex >= waypoints.Count) return;
+            if (!isMoving || isDead || isBeingTeleported || waypoints == null || currentWaypointIndex >= waypoints.Count) return;
 
             Vector3 targetPos = new Vector3(waypoints[currentWaypointIndex].x, waypoints[currentWaypointIndex].y, 0);
             Vector3 moveDir = (targetPos - transform.position).normalized;
@@ -144,6 +147,36 @@ namespace AnutoTD.Enemies
             if (isDead) return;
             StopCoroutine("SlowCoroutine");
             StartCoroutine(SlowCoroutine(slowPercent, duration));
+        }
+
+        public bool PullToTowerAndReturn(Vector3 towerPosition, float pullDuration)
+        {
+            if (isDead || !isMoving || isBeingTeleported || waypoints == null || waypoints.Count == 0)
+                return false;
+
+            StartCoroutine(PullAndReturn(towerPosition, Mathf.Max(0.1f, pullDuration)));
+            return true;
+        }
+
+        private IEnumerator PullAndReturn(Vector3 towerPosition, float duration)
+        {
+            isBeingTeleported = true;
+            Vector3 start = transform.position;
+            float elapsed = 0f;
+            while (elapsed < duration && !isDead)
+            {
+                elapsed += Time.deltaTime;
+                transform.position = Vector3.Lerp(start, towerPosition, Mathf.Clamp01(elapsed / duration));
+                yield return null;
+            }
+
+            if (!isDead)
+            {
+                Vector2 spawn = waypoints[0];
+                transform.position = new Vector3(spawn.x, spawn.y, start.z);
+                currentWaypointIndex = 0;
+            }
+            isBeingTeleported = false;
         }
 
         /// <summary>

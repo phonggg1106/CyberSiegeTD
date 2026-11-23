@@ -16,10 +16,43 @@ namespace AnutoTD.UI
         [SerializeField] private TextMeshProUGUI sellButtonText;
 
         private TowerController selectedTower;
+        private Button upgradeButton;
+        private TextMeshProUGUI upgradeButtonText;
 
         private void Awake()
         {
+            CreateUpgradeButton();
             if (panelRoot != null) panelRoot.SetActive(false);
+        }
+
+        private void CreateUpgradeButton()
+        {
+            if (enhanceButtonText == null) return;
+
+            Button enhanceButton =
+                enhanceButtonText.GetComponentInParent<Button>();
+
+            if (enhanceButton == null) return;
+
+            GameObject upgradeObject = Instantiate(
+                enhanceButton.gameObject,
+                enhanceButton.transform.parent
+            );
+
+            upgradeObject.name = "Btn_Upgrade";
+            upgradeObject.transform.SetSiblingIndex(
+                enhanceButton.transform.GetSiblingIndex() + 1
+            );
+
+            upgradeButton = upgradeObject.GetComponent<Button>();
+            upgradeButtonText = upgradeObject.GetComponentInChildren<TextMeshProUGUI>(true);
+
+            if (upgradeButton != null)
+            {
+                // Xóa cả callback persistent được clone từ nút Enhance.
+                upgradeButton.onClick = new Button.ButtonClickedEvent();
+                upgradeButton.onClick.AddListener(OnClickUpgrade);
+            }
         }
 
         private void OnEnable()
@@ -66,6 +99,19 @@ namespace AnutoTD.UI
 
             if (sellButtonText != null)
                 sellButtonText.text = $"Bán (+{(int)(selectedTower.Data.cost * 0.7f)}$)";
+
+            if (upgradeButton != null)
+            {
+                upgradeButton.interactable = selectedTower.CanUpgrade;
+            }
+
+            if (upgradeButtonText != null)
+            {
+                upgradeButtonText.text = selectedTower.CanUpgrade
+                    ? $"Nâng cấp: {selectedTower.Data.nextUpgradeData.towerName} " +
+                      $"({selectedTower.GetUpgradeCost()}$)"
+                    : "Đã đạt cấp tối đa";
+            }
         }
 
         // Sự kiện khi bấm nút Cường hóa
@@ -73,6 +119,18 @@ namespace AnutoTD.UI
         {
             if (selectedTower != null && selectedTower.Enhance())
             {
+                UpdateUI();
+            }
+        }
+
+        public void OnClickUpgrade()
+        {
+            if (selectedTower == null) return;
+
+            TowerController upgradedTower = selectedTower.Upgrade();
+            if (upgradedTower != null)
+            {
+                selectedTower = upgradedTower;
                 UpdateUI();
             }
         }

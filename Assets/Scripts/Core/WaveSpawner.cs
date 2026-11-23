@@ -29,6 +29,7 @@ namespace AnutoTD.Core
 
         public int CurrentWaveIndex => currentWaveIndex;
         public int TotalWaves => waveList.Count;
+        public MapDataSO CurrentMapData => currentMapData;
 
         public static event System.Action<int, int> OnWaveChanged;
         public static event System.Action OnAllWavesCleared;

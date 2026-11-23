@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 891212086238461576}
   - component: {fileID: 4252528993474508671}
   - component: {fileID: -8012187159314541980}
+  - component: {fileID: 4336970860827612585}
   m_Layer: 0
   m_Name: Tower_Canon
   m_TagString: Untagged
@@ -28,7 +29,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -3.64799, y: -0.18482, z: 0}
-  m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
+  m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5323827144449842526}
@@ -109,6 +110,43 @@ MonoBehaviour:
   towerData: {fileID: 11400000, guid: 5b7e1401c8d0f814ba4097eb658533db, type: 2}
   gunRenderer: {fileID: 4252528993474508671}
   firePoint: {fileID: 0}
+  rotationOffset: -90
+--- !u!58 &4336970860827612585
+CircleCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3005920316336705151}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0}
+  m_Radius: 0.5
 --- !u!1 &3463993148637060219
 GameObject:
   m_ObjectHideFlags: 0

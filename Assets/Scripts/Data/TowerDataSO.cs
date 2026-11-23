@@ -18,7 +18,16 @@ namespace AnutoTD.Data
         public float damage = 35f;
         public float projectileSpeed = 12f;
 
+        [Header("Nhịp bắn trong mỗi lượt")]
+        [Min(1)] public int projectilesPerBurst = 1;
+        [Min(0f)] public float burstInterval = 0.08f;
+
         [Header("Prefab Đạn")]
         public GameObject projectilePrefab;
+
+        [Header("Tiến hóa tháp")]
+        public TowerDataSO nextUpgradeData;
+        public GameObject nextUpgradePrefab;
+        [Min(0)] public int upgradeCost;
     }
 }

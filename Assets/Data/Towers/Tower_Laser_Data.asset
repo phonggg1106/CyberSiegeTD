@@ -10,14 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 025d6dc09852e7446b454596d64c9401, type: 3}
-  m_Name: Tower_Glue_Data
+  m_Name: Tower_Laser_Data
   m_EditorClassIdentifier: Assembly-CSharp::AnutoTD.Data.TowerDataSO
-  towerType: 6
-  towerName: Glue Gun
-  gunSprite: {fileID: 8439780439698852830, guid: 42f03d96dc55fd84aa72cf611e0299f9, type: 3}
-  cost: 120
+  towerType: 3
+  towerName: Laser
+  gunSprite: {fileID: -7210258125782856020, guid: 155ea7d05a4dac04da551b5bc97424ef, type: 3}
+  cost: 150
   attackRange: 3.5
   fireRate: 1.2
   damage: 35
   projectileSpeed: 5
-  projectilePrefab: {fileID: 8906264251625776733, guid: 6a25a2a969e66534183e528e5916cd0f, type: 3}
+  projectilePrefab: {fileID: 8906264251625776733, guid: 4676cc850abf4d845bd3229718f54b4e, type: 3}
+  nextUpgradeData: {fileID: 11400000, guid: 4eddef054ff575042a6ce0714d2fdeb8, type: 2}
+  nextUpgradePrefab: {fileID: 5509384210568793401, guid: d1aa696185ecf694ca440ec3ac0c80cf, type: 3}
+  upgradeCost: 130
