@@ -47,8 +47,16 @@ namespace AnutoTD.Core
             OnHealthChanged?.Invoke(currentHealth, maxHealth);
         }
 
+        public void Repair(int amount)
+        {
+            if (currentHealth <= 0 || amount <= 0) return;
+            currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
+            OnHealthChanged?.Invoke(currentHealth, maxHealth);
+        }
+
         private void HandleEnemyReachedGoal(int damage)
         {
+            if (damage > 0 && StageChallengeManager.Instance != null) StageChallengeManager.Instance.RecordBaseHit();
             currentHealth -= damage;
             currentHealth = Mathf.Max(0, currentHealth);
             OnHealthChanged?.Invoke(currentHealth, maxHealth);

@@ -36,6 +36,10 @@ namespace AnutoTD.Data
         public int startingCredits = 300;   // Tiền cho trước
         public int baseHealth = 20;         // Máu nhà
 
+        [Header("Điều kiện bắt buộc để thắng")]
+        public StageChallengeType challengeType;
+        [Min(1)] public int challengeLimit = 6;
+
         [Header("Giới hạn súng được dùng trong màn này")]
         public List<TowerType> allowedTowers = new List<TowerType>();
 

@@ -1,5 +1,10 @@
 namespace AnutoTD.Data
 {
+    public enum StageChallengeType
+    {
+        None, PerfectDefense, NoSupportSkills, TowerBudget, NoSelling, SingleTowerFamily
+    }
+
     // 12 loại tháp thuộc 4 nhánh
     public enum TowerType
     {

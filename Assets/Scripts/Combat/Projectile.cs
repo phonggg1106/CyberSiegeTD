@@ -42,6 +42,8 @@ namespace AnutoTD.Combat
         public bool isGlue = false;
         [Range(0.1f, 0.9f)] public float slowPercent = 0.5f;
         public float slowDuration = 2.5f;
+        private float EffectiveSlowDuration => slowDuration * (AnutoTD.Core.RunUpgradeManager.Instance != null
+            ? AnutoTD.Core.RunUpgradeManager.Instance.GlueDurationMultiplier : 1f);
 
         [Header("Phân loại sát thương")]
         public DamageType damageType = DamageType.Physical;
@@ -266,7 +268,7 @@ namespace AnutoTD.Combat
 
                     if (isGlue)
                     {
-                        enemy.ApplySlow(slowPercent, slowDuration);
+                        enemy.ApplySlow(slowPercent, EffectiveSlowDuration);
                     }
 
                     SpawnHitEffect(enemy, hit.point);
@@ -304,7 +306,7 @@ namespace AnutoTD.Combat
             {
                 if (isGroundGlue)
                 {
-                    if (!enemy.IsDead && !enemy.IsFlying) enemy.ApplySlow(slowPercent, slowDuration);
+                    if (!enemy.IsDead && !enemy.IsFlying) enemy.ApplySlow(slowPercent, EffectiveSlowDuration);
                     return;
                 }
                 if (isTeleporter && enemy.transform != targetEnemy) return;
@@ -329,6 +331,8 @@ namespace AnutoTD.Combat
 
             if (hasHit) return;
             hasHit = true;
+
+            if (isAOE) AnutoTD.Core.GameAudio.PlayEffect(11, 0.45f);
 
             if (isTeleporter)
             {
@@ -362,7 +366,7 @@ namespace AnutoTD.Combat
                     directTarget.TakeDamage(damage, damageType);
                     if (isGlue)
                     {
-                        directTarget.ApplySlow(slowPercent, slowDuration);
+                        directTarget.ApplySlow(slowPercent, EffectiveSlowDuration);
                     }
 
                     if (isTeleporter && !directTarget.IsDead)

@@ -16,6 +16,8 @@ MonoBehaviour:
   mapIndex: 4
   startingCredits: 800
   baseHealth: 14
+  challengeType: 3
+  challengeLimit: 10
   allowedTowers:
   - 0
   - 9

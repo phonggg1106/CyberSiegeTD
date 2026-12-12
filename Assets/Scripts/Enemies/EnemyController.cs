@@ -25,6 +25,9 @@ namespace AnutoTD.Enemies
         private bool isDead = false;
         private bool isBeingTeleported;
         private float stunnedUntil;
+        private float empSlowUntil;
+        private float portalOpacity = 1f;
+        public bool IsCastingPortal { get; set; }
 
         private SpriteRenderer spriteRenderer;
 
@@ -33,15 +36,22 @@ namespace AnutoTD.Enemies
         public float MaxHealth => enemyData != null ? enemyData.maxHealth : 0f;
         public bool IsFlying => enemyData != null && enemyData.isFlying;
         public bool IsDead => isDead;
+        public bool IsBoss => enemyData != null &&
+            (enemyData.enemyType == EnemyType.Boss || enemyData.enemyType == EnemyType.WitchBoss);
         public bool IsBeingTeleported => isBeingTeleported;
+        public AnutoTD.Core.WaveSpawner.WaveRuntime SpawnWave { get; internal set; }
+        internal IReadOnlyList<Vector2> PortalPath => waypoints;
 
         public static event System.Action<EnemyController> OnAnyEnemyDied;
+        public static event System.Action<EnemyController> OnAnyEnemySpawned;
         public static event System.Action<int> OnAnyEnemyReachedGoal;
         public static event System.Action OnAnyEnemyRemoved;
 
         private void Awake()
         {
             spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+            if (GetComponent<EnemyHealthBar>() == null)
+                gameObject.AddComponent<EnemyHealthBar>();
         }
 
         public void Initialize(EnemyDataSO data, List<Vector2> path)
@@ -51,6 +61,7 @@ namespace AnutoTD.Enemies
             currentWaypointIndex = 0;
             isDead = false;
             isBeingTeleported = false;
+            empSlowUntil = 0f;
 
             if (enemyData != null)
             {
@@ -71,17 +82,21 @@ namespace AnutoTD.Enemies
                 transform.position = new Vector3(waypoints[0].x, waypoints[0].y, 0);
                 isMoving = true;
             }
+            OnAnyEnemySpawned?.Invoke(this);
         }
 
         private void Update()
         {
             if (!isMoving || isDead || isBeingTeleported || waypoints == null || currentWaypointIndex >= waypoints.Count) return;
-            if (Time.time < stunnedUntil) return;
+            if (Time.time < stunnedUntil || IsCastingPortal) return;
 
             Vector3 targetPos = new Vector3(waypoints[currentWaypointIndex].x, waypoints[currentWaypointIndex].y, 0);
             Vector3 moveDir = (targetPos - transform.position).normalized;
 
-            transform.position += moveDir * currentSpeed * Time.deltaTime;
+            float empSpeedMultiplier = Time.time < empSlowUntil ? 0.5f : 1f;
+            float waveSpeedMultiplier = SpawnWave != null ? SpawnWave.SpeedMultiplier : 1f;
+            float travel = currentSpeed * empSpeedMultiplier * waveSpeedMultiplier * Time.deltaTime;
+            transform.position = Vector3.MoveTowards(transform.position, targetPos, travel);
 
             if (moveDir != Vector3.zero)
             {
@@ -103,6 +118,15 @@ namespace AnutoTD.Enemies
         {
             if (!isDead && duration > 0f)
                 stunnedUntil = Mathf.Max(stunnedUntil, Time.time + duration);
+        }
+
+        public void ApplyEmp(float duration)
+        {
+            if (isDead || duration <= 0f) return;
+            if (IsBoss)
+                empSlowUntil = Mathf.Max(empSlowUntil, Time.time + duration);
+            else
+                StunFor(duration);
         }
 
         // KHI NHẬN SÁT THƯƠNG
@@ -192,6 +216,117 @@ namespace AnutoTD.Enemies
         /// Đẩy quái lùi lại dọc theo chính tuyến đường đang đi.
         /// Trả về false nếu quái không còn di chuyển hoặc đường đi không hợp lệ.
         /// </summary>
+        public Vector2 GetPathDirection(Vector2 position, int waypointIndex = -1)
+        {
+            int index = waypointIndex < 0 ? currentWaypointIndex : waypointIndex;
+            for (int i = index; i < waypoints.Count; i++)
+            {
+                Vector2 direction = waypoints[i] - position;
+                if (direction.sqrMagnitude > 0.0001f) return direction.normalized;
+            }
+            if (waypoints.Count > 1)
+                return (waypoints[waypoints.Count - 1] - waypoints[waypoints.Count - 2]).normalized;
+            return Vector2.down;
+        }
+
+        public bool TryGetPortalExit(float distance, out Vector2 position, out int nextWaypoint)
+        {
+            position = transform.position;
+            nextWaypoint = currentWaypointIndex;
+            if (isDead || isBeingTeleported || !isMoving || waypoints == null || waypoints.Count < 2)
+                return false;
+
+            while (nextWaypoint < waypoints.Count)
+            {
+                float length = Vector2.Distance(position, waypoints[nextWaypoint]);
+                if (distance < length)
+                {
+                    position = Vector2.MoveTowards(position, waypoints[nextWaypoint], distance);
+                    return true;
+                }
+                position = waypoints[nextWaypoint++];
+                distance -= length;
+            }
+            // Near the exit, leave a short final walk so the portal does not skip base damage.
+            if (waypoints.Count > 1)
+            {
+                Vector2 end = waypoints[waypoints.Count - 1];
+                Vector2 previous = waypoints[waypoints.Count - 2];
+                position = Vector2.MoveTowards(end, previous, Mathf.Min(0.5f, Vector2.Distance(previous, end) * 0.5f));
+                nextWaypoint = waypoints.Count - 1;
+                return Vector2.Distance(transform.position, position) > 0.75f;
+            }
+            return false;
+        }
+
+        public bool UsePortal(IReadOnlyList<Vector2> portalPath, Vector2 destination, int nextWaypoint,
+            System.Action onArrived = null)
+        {
+            if (isDead || isBeingTeleported || !isMoving || IsCastingPortal ||
+                !ReferenceEquals(waypoints, portalPath) || currentWaypointIndex > nextWaypoint)
+                return false;
+            StartCoroutine(TravelThroughPortal(destination, nextWaypoint, onArrived));
+            return true;
+        }
+
+        private IEnumerator TravelThroughPortal(Vector2 destination, int nextWaypoint, System.Action onArrived)
+        {
+            isBeingTeleported = true;
+            for (float t = 0f; t < 0.18f && !isDead; t += Time.deltaTime)
+            {
+                portalOpacity = 1f - Mathf.SmoothStep(0f, 1f, t / 0.18f);
+                yield return null;
+            }
+            if (!isDead)
+            {
+                portalOpacity = 0f;
+                transform.position = new Vector3(destination.x, destination.y, transform.position.z);
+                currentWaypointIndex = nextWaypoint;
+                onArrived?.Invoke();
+                for (float t = 0f; t < 0.22f && !isDead; t += Time.deltaTime)
+                {
+                    portalOpacity = Mathf.SmoothStep(0f, 1f, t / 0.22f);
+                    yield return null;
+                }
+            }
+            portalOpacity = 1f;
+            isBeingTeleported = false;
+        }
+
+        private void LateUpdate()
+        {
+            if (spriteRenderer == null) return;
+            Color color = spriteRenderer.color;
+            color.a = portalOpacity;
+            spriteRenderer.color = color;
+        }
+
+        public bool TryPortalJump(float distance)
+        {
+            if (isDead || !isMoving || isBeingTeleported || Time.time < stunnedUntil || distance <= 0f)
+                return false;
+
+            Vector2 position = transform.position;
+            int next = currentWaypointIndex;
+            while (next < waypoints.Count)
+            {
+                Vector2 target = waypoints[next];
+                float length = Vector2.Distance(position, target);
+                if (distance < length)
+                {
+                    position = Vector2.MoveTowards(position, target, distance);
+                    break;
+                }
+                position = target;
+                distance -= length;
+                next++;
+            }
+            // Let normal movement resolve the final waypoint and base damage.
+            currentWaypointIndex = Mathf.Min(next, waypoints.Count - 1);
+            transform.position = new Vector3(position.x, position.y, transform.position.z);
+            return true;
+        }
+
         public bool TeleportBack(float distance)
         {
             if (isDead || !isMoving || distance <= 0f || waypoints == null || waypoints.Count < 2)

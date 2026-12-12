@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 using AnutoTD.Core;
 using AnutoTD.Data;
 
@@ -45,7 +46,9 @@ namespace AnutoTD.UI
             MenuUIFactory.Text("Title", root, "CHỌN MÀN", new Vector2(900, 92),
                 new Vector2(0, 460), 58);
             MenuUIFactory.Text("Progress", root,
-                $"Đã mở: {SaveSystem.HighestUnlockedStage}/{SaveSystem.MaxStage}",
+                SaveSystem.UnlockAllStagesForTesting
+                    ? $"TEST: Đã mở {SaveSystem.MaxStage}/{SaveSystem.MaxStage} màn"
+                    : $"Đã mở: {SaveSystem.HighestUnlockedStage}/{SaveSystem.MaxStage}",
                 new Vector2(520, 50), new Vector2(0, 403), 28);
 
             RectTransform frame = MenuUIFactory.Rect("StageListFrame", root,
@@ -83,6 +86,15 @@ namespace AnutoTD.UI
 
             for (int stage = 1; stage <= SaveSystem.MaxStage; stage++)
                 AddStageButton(content, stage, briefing);
+            Button back = MenuUIFactory.Button("MainMenuButton", root, null, "VỀ TRANG CHỦ",
+                new Vector2(220f, 54f), Vector2.zero, () => SceneManager.LoadScene("MainMenu"));
+            MenuUIFactory.StyleHudFrame(back.GetComponent<Image>());
+            back.GetComponentInChildren<TextMeshProUGUI>().font = MenuUIFactory.HudFont;
+            back.GetComponentInChildren<TextMeshProUGUI>().fontSize = 20f;
+            RectTransform backRect = (RectTransform)back.transform;
+            backRect.anchorMin = backRect.anchorMax = new Vector2(0f, 1f);
+            backRect.pivot = new Vector2(0f, 1f);
+            backRect.anchoredPosition = new Vector2(28f, -28f);
         }
 
         private void AddStageButton(RectTransform parent, int stageIndex, StageBriefingUI briefing)

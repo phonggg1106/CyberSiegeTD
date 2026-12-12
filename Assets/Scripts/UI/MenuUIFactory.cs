@@ -7,6 +7,31 @@ namespace AnutoTD.UI
 {
     internal static class MenuUIFactory
     {
+        private static Sprite hudPanel;
+        private static TMP_FontAsset hudFont;
+
+        internal static TMP_FontAsset HudFont
+        {
+            get
+            {
+                if (hudFont == null)
+                {
+                    Font source = Resources.Load<Font>("Results/ResultFont");
+                    hudFont = source != null ? TMP_FontAsset.CreateFontAsset(source) : TMP_Settings.defaultFontAsset;
+                }
+                return hudFont;
+            }
+        }
+
+        internal static void StyleHudFrame(Image image)
+        {
+            if (hudPanel == null) hudPanel = Resources.Load<Sprite>("Abilities/hud_panel");
+            image.sprite = hudPanel;
+            image.type = UnityEngine.UI.Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 8f;
+            image.preserveAspect = false;
+            image.color = Color.white;
+        }
         internal static RectTransform Rect(string name, Transform parent, Vector2 size, Vector2 position)
         {
             GameObject go = new GameObject(name, typeof(RectTransform));

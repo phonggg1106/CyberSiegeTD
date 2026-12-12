@@ -11,7 +11,7 @@ namespace AnutoTD.UI
             Time.timeScale = 1f;
             int unlockedStage = SaveSystem.HighestUnlockedStage;
             Debug.Log($"[Boot] Đã nạp tiến độ: mở đến màn {unlockedStage}.");
-            SceneManager.LoadScene("LevelSelect");
+            SceneManager.LoadScene("MainMenu");
         }
     }
 }

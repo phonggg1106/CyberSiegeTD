@@ -54,6 +54,7 @@ namespace AnutoTD.Core
             WaveSpawner.Instance.SetWaves(CurrentStage.waves, map);
             EconomyManager.Instance.SetStartingCredits(CurrentStage.startingCredits);
             BaseHealth.Instance.SetMaxHealth(CurrentStage.baseHealth);
+            if (StageChallengeManager.Instance != null) StageChallengeManager.Instance.Configure(CurrentStage);
             Debug.Log($"[StageManager] Màn {CurrentStageIndex}: {CurrentStage.waves.Count} wave, map {map.mapId}");
         }
 

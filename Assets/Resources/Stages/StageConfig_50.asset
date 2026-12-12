@@ -16,6 +16,8 @@ MonoBehaviour:
   mapIndex: 4
   startingCredits: 830
   baseHealth: 14
+  challengeType: 5
+  challengeLimit: 10
   allowedTowers:
   - 0
   - 3
@@ -39,7 +41,7 @@ MonoBehaviour:
   - enemyType: 7
     traitDescription: Boss EMP
   - enemyType: 8
-    traitDescription: Boss bão diện rộng
+    traitDescription: Mở cổng dịch chuyển cho đoàn quái
   waves:
   - waveNumber: 1
     bonusCredits: 115

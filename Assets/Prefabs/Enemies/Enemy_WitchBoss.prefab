@@ -182,5 +182,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnutoTD.Enemies.WitchStormAbility
   initialDelay: 4
-  stormInterval: 9
-  towerDisableDuration: 2
+  jumpDistance: 15

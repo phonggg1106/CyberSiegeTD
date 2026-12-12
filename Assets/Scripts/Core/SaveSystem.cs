@@ -5,6 +5,7 @@ namespace AnutoTD.Core
     public static class SaveSystem
     {
         public const int MaxStage = 50;
+        public const bool UnlockAllStagesForTesting = true;
 
         private const string UnlockedStageKey = "AnutoTD.Progress.v1.UnlockedStage";
         private const string BestStarsKeyPrefix = "AnutoTD.Progress.v1.Stars.";
@@ -14,7 +15,8 @@ namespace AnutoTD.Core
 
         public static bool IsStageUnlocked(int stageIndex)
         {
-            return stageIndex >= 1 && stageIndex <= HighestUnlockedStage;
+            return stageIndex >= 1 && stageIndex <= MaxStage &&
+                (UnlockAllStagesForTesting || stageIndex <= HighestUnlockedStage);
         }
 
         public static int GetBestStars(int stageIndex)

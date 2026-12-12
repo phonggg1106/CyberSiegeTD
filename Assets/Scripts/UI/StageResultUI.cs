@@ -7,7 +7,7 @@ using AnutoTD.Core;
 
 namespace AnutoTD.UI
 {
-    public class StageResultUI : MonoBehaviour
+    public partial class StageResultUI : MonoBehaviour
     {
         [Header("Popup")]
         [SerializeField] private GameObject resultOverlay;
@@ -45,6 +45,8 @@ namespace AnutoTD.UI
             // Đảm bảo game chạy bình thường khi Scene được mở.
             Time.timeScale = 1f;
 
+            BuildResultLayout();
+
             // Lưu kích thước ban đầu của từng ngôi sao.
             starOriginalScales = new Vector3[starImages.Length];
 
@@ -63,11 +65,6 @@ namespace AnutoTD.UI
             retryButton.onClick.AddListener(RestartStage);
             nextButton.onClick.AddListener(GoToNextStage);
 
-            levelSelectButton = Instantiate(retryButton, retryButton.transform.parent);
-            levelSelectButton.gameObject.name = "LevelSelectButton";
-            levelSelectButton.onClick.RemoveAllListeners();
-            TextMeshProUGUI menuLabel = levelSelectButton.GetComponentInChildren<TextMeshProUGUI>();
-            if (menuLabel != null) menuLabel.text = "CHỌN MÀN";
             levelSelectButton.onClick.AddListener(ReturnToLevelSelect);
         }
 
@@ -143,6 +140,8 @@ namespace AnutoTD.UI
 
             resultMessageText.text =
                 $"Máu nhà còn lại: {currentHealth}/{maxHealth}";
+            if (StageChallengeManager.Instance != null && StageChallengeManager.Instance.HasChallenge)
+                resultMessageText.text += "\n<size=20><color=#8DE6C0>ĐÃ ĐẠT THỬ THÁCH BẮT BUỘC</color></size>";
 
             // Ban đầu cho cả ba sao ở trạng thái chưa fill.
             SetStars(0);
@@ -170,10 +169,11 @@ namespace AnutoTD.UI
                 starAnimationCoroutine = null;
             }
 
-            titleText.text = "THẤT BẠI";
+            titleText.text = GameManager.Instance != null && GameManager.Instance.FailedStageChallenge
+                ? "THỬ THÁCH THẤT BẠI" : "THẤT BẠI";
 
-            resultMessageText.text =
-                "Nhà chính đã bị phá hủy";
+            resultMessageText.text = GameManager.Instance != null
+                ? GameManager.Instance.FailureReason : "Nhà chính đã bị phá hủy";
 
             // Thua nên cả ba sao đều chưa fill.
             SetStars(0);
@@ -186,7 +186,10 @@ namespace AnutoTD.UI
 
         private void OpenPopup()
         {
+            resultOverlay.transform.SetAsLastSibling();
             resultOverlay.SetActive(true);
+            LayoutResultButtons();
+
 
             // Dừng quái, tháp, đạn và WaveSpawner.
             Time.timeScale = 0f;
@@ -342,9 +345,10 @@ namespace AnutoTD.UI
         {
             Time.timeScale = 1f;
 
-            SceneManager.LoadScene(
-                SceneManager.GetActiveScene().buildIndex
-            );
+            if (StageManager.Instance != null)
+                StageManager.LaunchStage(StageManager.Instance.CurrentStageIndex);
+            else
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         private void GoToNextStage()

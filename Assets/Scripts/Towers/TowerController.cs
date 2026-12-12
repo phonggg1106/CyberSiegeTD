@@ -48,11 +48,14 @@ namespace AnutoTD.Towers
 
         public TowerDataSO Data => towerData;
         public int Level => currentLevel;
-        public float Damage => currentDamage;
-        public float Range => currentRange;
-        public float FireRate => currentFireRate;
+        public float Damage => currentDamage * (RunUpgradeManager.Instance != null && towerData != null
+            ? RunUpgradeManager.Instance.DamageMultiplier(towerData.towerType) : 1f);
+        public float Range => currentRange * (WaveSpawner.Instance != null ? WaveSpawner.Instance.RangeMultiplier : 1f);
+        public float FireRate => currentFireRate * (RunUpgradeManager.Instance != null && towerData != null
+            ? RunUpgradeManager.Instance.FireRateMultiplier(towerData.towerType) : 1f);
         public TargetStrategy Strategy => currentStrategy;
-        public bool IsDisabled => isDisabled;
+        public bool IsDisabled => isDisabled || (parentPlateau != null && parentPlateau.IsEventLocked);
+        public PlateauSlot Plateau => parentPlateau;
         public bool IsOverdriven => Time.time < overdriveUntil;
         public bool CanUpgrade =>
             towerData != null &&
@@ -111,12 +114,21 @@ namespace AnutoTD.Towers
                 gunRenderer.sprite = towerData.gunSprite;
             }
 
-            DrawRangeCircle(currentRange);
+            DrawRangeCircle(Range);
         }
 
         public void SetPlateau(PlateauSlot plateau)
         {
             parentPlateau = plateau;
+            RefreshOperationalVisual();
+        }
+
+        public void RefreshOperationalVisual()
+        {
+            if (gunRenderer == null) return;
+            gunRenderer.color = IsDisabled ? new Color(0.35f, 0.65f, 0.85f, 1f) :
+                IsOverdriven ? new Color(0.65f, 1f, 1f, 1f) : normalGunColor;
+            if (IsDisabled) currentTarget = null;
         }
 
         public void DisableFor(float duration)
@@ -137,11 +149,10 @@ namespace AnutoTD.Towers
             overdriveUntil = Mathf.Max(overdriveUntil, Time.time + duration);
             overdriveMultiplier = Mathf.Max(1f, fireRateMultiplier);
             fireCooldown = Mathf.Min(fireCooldown,
-                1f / (Mathf.Max(0.1f, currentFireRate) * overdriveMultiplier));
+                1f / (Mathf.Max(0.1f, FireRate) * overdriveMultiplier));
             mineCooldown = Mathf.Min(mineCooldown, MineScatterCooldown / overdriveMultiplier);
             glueCooldown = Mathf.Min(glueCooldown, GlueScatterCooldown / overdriveMultiplier);
-            if (gunRenderer != null && !isDisabled)
-                gunRenderer.color = new Color(0.65f, 1f, 1f, 1f);
+            RefreshOperationalVisual();
         }
 
         private IEnumerator DisableCoroutine(float duration)
@@ -149,32 +160,28 @@ namespace AnutoTD.Towers
             isDisabled = true;
             currentTarget = null;
 
-            if (gunRenderer != null)
-            {
-                gunRenderer.color = new Color(0.35f, 0.65f, 0.85f, 1f);
-            }
+            RefreshOperationalVisual();
 
             yield return new WaitForSeconds(duration);
 
             isDisabled = false;
             disableCoroutine = null;
 
-            if (gunRenderer != null)
-            {
-                gunRenderer.color = IsOverdriven
-                    ? new Color(0.65f, 1f, 1f, 1f) : normalGunColor;
-            }
+            RefreshOperationalVisual();
         }
 
         private void Update()
         {
+            if (AnutoTD.UI.SettingsUI.IsOpen) return;
+            if (RunUpgradeManager.Instance != null && RunUpgradeManager.Instance.IsChoosing) return;
             if (towerData == null) return;
+            if (selectionRangeCircle != null && selectionRangeCircle.enabled) DrawRangeCircle(Range);
             if (overdriveMultiplier > 1f && !IsOverdriven)
             {
                 overdriveMultiplier = 1f;
-                if (gunRenderer != null && !isDisabled) gunRenderer.color = normalGunColor;
+                RefreshOperationalVisual();
             }
-            if (isDisabled) return;
+            if (IsDisabled) return;
 
             if (towerData.towerType == TowerType.MineLayer)
             {
@@ -210,7 +217,7 @@ namespace AnutoTD.Towers
                 if (fireCooldown <= 0f && burstCoroutine == null)
                 {
                     burstCoroutine = StartCoroutine(ShootBurst());
-                    fireCooldown = 1f / (currentFireRate * overdriveMultiplier);
+                    fireCooldown = 1f / (FireRate * overdriveMultiplier);
                 }
             }
         }
@@ -225,15 +232,17 @@ namespace AnutoTD.Towers
 
         private void Shoot()
         {
+            if (IsDisabled) return;
             if (towerData.projectilePrefab == null) return;
 
             Vector3 spawnPos = (firePoint != null) ? firePoint.position : transform.position;
             GameObject projObj = Instantiate(towerData.projectilePrefab, spawnPos, Quaternion.identity);
+            GameAudio.PlayShot(towerData.towerType);
 
             Projectile proj = projObj.GetComponent<Projectile>();
             if (proj != null)
             {
-                proj.Initialize(currentTarget, currentDamage, towerData.projectileSpeed, transform.position);
+                proj.Initialize(currentTarget, Damage, towerData.projectileSpeed, transform.position);
             }
         }
 
@@ -243,7 +252,7 @@ namespace AnutoTD.Towers
 
             for (int i = 0; i < projectileCount; i++)
             {
-                if (isDisabled) break;
+                if (IsDisabled) break;
 
                 if (currentTarget == null || !IsTargetInRange(currentTarget))
                 {
@@ -266,7 +275,7 @@ namespace AnutoTD.Towers
         // CHỌN MỤC TIÊU THEO 5 CHIẾN THUẬT (First, Last, Closest, Strongest, Weakest)
         private Transform FindBestTarget()
         {
-            Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, currentRange);
+            Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, Range);
             Transform bestTarget = null;
             float bestValue = 0f;
 
@@ -318,7 +327,7 @@ namespace AnutoTD.Towers
             if (target == null) return false;
             EnemyController enemy = target.GetComponent<EnemyController>();
             if (enemy != null && (enemy.IsDead || enemy.IsBeingTeleported)) return false;
-            return Vector2.Distance(transform.position, target.position) <= currentRange;
+            return Vector2.Distance(transform.position, target.position) <= Range;
         }
 
         // ========== CÁC HÀM TƯƠNG TÁC (CLICK, ENHANCE, SELL, TARGET) ==========
@@ -326,6 +335,9 @@ namespace AnutoTD.Towers
         // Khi người chơi click chuột vào tháp
         private void OnMouseDown()
         {
+            if (TowerPlacementManager.Instance != null && TowerPlacementManager.Instance.IsRelocating) return;
+            if (AnutoTD.UI.SettingsUI.IsOpen) return;
+            if (RunUpgradeManager.Instance != null && RunUpgradeManager.Instance.IsChoosing) return;
             SelectThisTower();
         }
 
@@ -348,9 +360,10 @@ namespace AnutoTD.Towers
             if (EconomyManager.Instance != null && EconomyManager.Instance.SpendCredits(cost))
             {
                 currentLevel++;
+                GameAudio.PlayEffect(4, 0.4f, 1.2f);
                 currentDamage *= 1.25f; // Tăng 25% sát thương
                 currentRange += 0.2f;   // Tăng nhẹ tầm bắn
-                DrawRangeCircle(currentRange);
+                DrawRangeCircle(Range);
                 Debug.Log($"<color=green>[Cường hóa]</color> {towerData.towerName} lên Lv.{currentLevel}!");
                 return true;
             }
@@ -388,6 +401,7 @@ namespace AnutoTD.Towers
 
             ApplyUpgradeTemplate(upgradeTemplate);
             towerData = previousData.nextUpgradeData;
+            GameAudio.PlayEffect(5, 0.45f, 1.1f);
             currentTarget = null;
             fireCooldown = 0f;
             InitializeRuntimeStats();
@@ -418,6 +432,7 @@ namespace AnutoTD.Towers
 
         private void DeployGroundProjectiles(int count, bool glue)
         {
+            if (IsDisabled) return;
             if (towerData.projectilePrefab == null || WaveSpawner.Instance == null ||
                 WaveSpawner.Instance.CurrentMapData == null) return;
             List<Vector2> path = WaveSpawner.Instance.CurrentMapData.waypointPath;
@@ -444,7 +459,7 @@ namespace AnutoTD.Towers
                 traversed += length;
             }
 
-            if (nearestDistance > currentRange * currentRange) return;
+            if (nearestDistance > Range * Range) return;
 
             int deployed = 0;
             for (int i = 0; i < 12 && deployed < count &&
@@ -452,7 +467,7 @@ namespace AnutoTD.Towers
             {
                 float offset = (i == 0 ? 0f : (i % 2 == 1 ? 1f : -1f) * ((i + 1) / 2) * 0.8f);
                 Vector3 position = PointAlongPath(path, Mathf.Clamp(nearestPathDistance + offset, 0f, traversed));
-                if (Vector2.Distance(position, transform.position) > currentRange ||
+                if (Vector2.Distance(position, transform.position) > Range ||
                     (glue ? Projectile.IsGlueNear(position, 0.55f) : Projectile.IsMineNear(position, 0.55f))) continue;
                 Vector3 launchPosition = firePoint != null ? firePoint.position : transform.position;
                 GameObject mine = Instantiate(towerData.projectilePrefab, launchPosition, Quaternion.identity);
@@ -460,8 +475,9 @@ namespace AnutoTD.Towers
                 if (projectile != null)
                 {
                     if (glue) projectile.LaunchGlue(position, deployed * 0.14f);
-                    else projectile.LaunchMine(position, currentDamage, deployed * 0.14f);
+                    else projectile.LaunchMine(position, Damage, deployed * 0.14f);
                     deployed++;
+                    GameAudio.PlayShot(towerData.towerType);
                 }
                 else Destroy(mine);
             }
@@ -523,6 +539,8 @@ namespace AnutoTD.Towers
         // Bán tháp
         public void Sell()
         {
+            if (StageChallengeManager.Instance != null) StageChallengeManager.Instance.RecordTowerSold();
+            GameAudio.PlayEffect(1, 0.3f, 1.4f);
             int refund = (int)(towerData.cost * 0.7f);
             if (EconomyManager.Instance != null)
             {
@@ -557,7 +575,7 @@ namespace AnutoTD.Towers
             selectionRangeCircle.material = new Material(Shader.Find("Sprites/Default"));
             selectionRangeCircle.startColor = new Color(0f, 0.9f, 1f, 0.6f);
             selectionRangeCircle.endColor = new Color(0f, 0.9f, 1f, 0.6f);
-            DrawRangeCircle(currentRange > 0 ? currentRange : 3.5f);
+            DrawRangeCircle(currentRange > 0 ? Range : 3.5f);
             selectionRangeCircle.enabled = false;
         }
 
@@ -576,7 +594,11 @@ namespace AnutoTD.Towers
 
         public void ShowRangeCircle(bool show)
         {
-            if (selectionRangeCircle != null) selectionRangeCircle.enabled = show;
+            if (selectionRangeCircle != null)
+            {
+                if (show) DrawRangeCircle(Range);
+                selectionRangeCircle.enabled = show;
+            }
         }
     }
 }
