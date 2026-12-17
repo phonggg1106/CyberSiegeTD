@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using AnutoTD.Core;
+using static AnutoTD.UI.SiegeUI;
 
 namespace AnutoTD.UI
 {
@@ -11,10 +12,10 @@ namespace AnutoTD.UI
         [SerializeField] private Sprite cardFrame;
         [SerializeField] private Sprite[] icons;
         private GameObject overlay;
-        private RectTransform content;
         private CanvasGroup group;
         private TextMeshProUGUI subtitle;
         private Button confirmButton;
+        private RectTransform window, content;
         private readonly Button[] cards = new Button[3];
         private readonly Image[] cardIcons = new Image[3];
         private readonly TextMeshProUGUI[] titles = new TextMeshProUGUI[3];
@@ -24,7 +25,8 @@ namespace AnutoTD.UI
         private RunUpgradeManager manager;
         private int selected = -1;
         private Coroutine reveal;
-        private static readonly Color Gold = new Color(1f, 0.84f, 0.25f);
+        private readonly Image[] arrows = new Image[3];
+        private readonly TextMeshProUGUI[] stacks = new TextMeshProUGUI[3];
 
         public static void Create(Transform parent)
         {
@@ -39,59 +41,52 @@ namespace AnutoTD.UI
 
         private void Awake()
         {
-            RectTransform shade = MenuUIFactory.Stretch("UpgradeOverlay", transform);
+            Image shade = Fill("UpgradeOverlay", transform, ModalShade, true);
             overlay = shade.gameObject;
-            MenuUIFactory.Image(shade, null, new Color(0.005f, 0.015f, 0.035f, 0.94f), true);
             group = overlay.AddComponent<CanvasGroup>();
-            content = MenuUIFactory.Rect("Choices", shade, new Vector2(1100f, 720f), Vector2.zero);
-            Text("Heading", content, "CHỌN NÂNG CẤP", new Vector2(1000f, 60f), new Vector2(0f, 309f), 42).fontStyle = FontStyles.Bold;
-            subtitle = Text("Subtitle", content, "", new Vector2(1000f, 36f), new Vector2(0f, 258f), 21);
-            subtitle.color = new Color(0.64f, 0.77f, 0.86f);
+            RectTransform layout = Fit("UpgradeLayout", shade.transform);
+            window = Window("Choices", layout, 0, 0, 1080, 552).rectTransform;
+            content = Rect("Content", window, 0, 0, 1080, 552);
+            Box("Accent", content, -453, 274, 85, 6, Gold);
+            Icon("check", content, -158, 216, 22, Gold);
+            subtitle = Label("Cleared", content, "", 16, 216, 320, 30, 17, Gold);
+            subtitle.characterSpacing = 5;
+            var heading = Label("Heading", content, "Chọn một nâng cấp", 0, 168, 1000, 62, 44, White);
+            heading.characterSpacing = -2;
+
             for (int i = 0; i < cards.Length; i++)
             {
                 int index = i;
-                RectTransform card = MenuUIFactory.Rect("UpgradeCard_" + (i + 1), content,
-                    new Vector2(300f, 450f), new Vector2((i - 1) * 336f, -8f));
-                Image image = MenuUIFactory.Image(card, cardFrame, Color.white, true);
-                image.preserveAspect = false;
-                cards[i] = card.gameObject.AddComponent<Button>();
-                cards[i].targetGraphic = image;
-                cards[i].onClick.AddListener(() => Select(index));
-                ColorBlock colors = cards[i].colors;
-                colors.highlightedColor = new Color(0.82f, 0.94f, 1f);
-                colors.pressedColor = new Color(0.65f, 0.8f, 0.9f);
-                cards[i].colors = colors;
+                Image background = Frame("UpgradeCard_" + (i + 1), content, 0, -60, 318, 347,
+                    Hex("1A3B47"), Hex("476871"), true);
+                if (background.sprite == null && cardFrame != null) background.sprite = cardFrame;
+                RectTransform card = background.rectTransform;
+                Button button = card.gameObject.AddComponent<Button>();
+                button.targetGraphic = background;
+                button.onClick.AddListener(() => Select(index));
+                button.navigation = new Navigation { mode = Navigation.Mode.None };
+                ColorBlock colors = button.colors;
+                colors.colorMultiplier = 1.35f;
+                colors.normalColor = new Color(0.74f, 0.74f, 0.74f);
+                colors.highlightedColor = Color.white;
+                colors.pressedColor = new Color(0.59f, 0.59f, 0.59f);
+                button.colors = colors;
+                cards[i] = button;
                 selectionBorders[i] = card.gameObject.AddComponent<Outline>();
                 selectionBorders[i].effectColor = Gold;
                 selectionBorders[i].effectDistance = new Vector2(2f, -2f);
                 selectionBorders[i].enabled = false;
-                RectTransform icon = MenuUIFactory.Rect("Icon", card, new Vector2(138f, 138f), new Vector2(0f, 108f));
-                cardIcons[i] = MenuUIFactory.Image(icon, null, Color.white);
-                titles[i] = Text("Title", card, "", new Vector2(248f, 44f), new Vector2(0f, -3f), 23);
-                titles[i].fontStyle = FontStyles.Bold;
-                titles[i].color = Gold;
-                descriptions[i] = Text("Description", card, "", new Vector2(238f, 116f), new Vector2(0f, -91f), 21);
-                descriptions[i].color = new Color(0.8f, 0.88f, 0.94f);
-                footers[i] = Text("Selection", card, "CHỌN THẺ", new Vector2(232f, 30f), new Vector2(0f, -187f), 17);
+                cardIcons[i] = Pic("Icon", card, null, 0, 82, 122, 122);
+                titles[i] = Label("Title", card, "", 0, -21, 278, 39, 26, White);
+                descriptions[i] = Label("Description", card, "", 0, -80, 278, 60, 21, Hex("BED4D9"), bold: false);
+                footers[i] = Label("Selection", card, "Chọn", -16, -137, 104, 34, 20, Gold);
+                arrows[i] = Icon("arrow", card, 33, -137, 21, Gold);
+                stacks[i] = Label("Stacks", card, "", 109, 142, 76, 31, 18, Mint);
             }
-            confirmButton = MenuUIFactory.Button("Confirm", content, null, "XÁC NHẬN",
-                new Vector2(278f, 60f), new Vector2(0f, -300f), Confirm);
-            MenuUIFactory.StyleHudFrame(confirmButton.GetComponent<Image>());
-            TextMeshProUGUI confirmLabel = confirmButton.GetComponentInChildren<TextMeshProUGUI>();
-            confirmLabel.font = MenuUIFactory.HudFont;
-            confirmLabel.fontStyle = FontStyles.Bold;
-            confirmLabel.color = Gold;
-            overlay.SetActive(false);
-        }
 
-        private static TextMeshProUGUI Text(string name, Transform parent, string value, Vector2 size, Vector2 position, int fontSize)
-        {
-            TextMeshProUGUI text = MenuUIFactory.Text(name, parent, value, size, position, fontSize);
-            text.font = MenuUIFactory.HudFont;
-            text.enableAutoSizing = true;
-            text.fontSizeMin = fontSize - 3;
-            text.fontSizeMax = fontSize;
-            return text;
+            // Keep the original confirmation step without an inactive button below the choices.
+            confirmButton = Btn("Confirm", window, "Xác nhận", 0, -252, 312, 65, Confirm, true, 25);
+            overlay.SetActive(false);
         }
 
         private void OnEnable()
@@ -116,25 +111,44 @@ namespace AnutoTD.UI
         private void Open()
         {
             selected = -1;
-            confirmButton.interactable = false;
+            confirmButton.gameObject.SetActive(false);
+            window.sizeDelta = new Vector2(1080, 552);
+            content.anchoredPosition = Vector2.zero;
             transform.SetAsLastSibling();
+            Backdrop(overlay);
             overlay.SetActive(true);
-            Rect available = ((RectTransform)transform.parent).rect;
-            content.localScale = Vector3.one * Mathf.Min(1f, available.width / 1120f, available.height / 760f);
-            subtitle.text = $"Đã kết thúc {manager.RewardWave} đợt  •  Chọn 1 nâng cấp cho phần còn lại của màn";
+            // WaveSpawner signals a clear count, not a bonus payment. Display actual credits.
+            string balance = EconomyManager.Instance != null
+                ? $"  ·  {EconomyManager.Instance.CurrentCredits:N0} TÍN DỤNG" : "";
+            subtitle.text = $"ĐÃ QUA ĐỢT {manager.RewardWave:00}{balance}";
+            int count = manager.Choices.Count;
             for (int i = 0; i < cards.Length; i++)
             {
-                bool visible = i < manager.Choices.Count;
-                cards[i].gameObject.SetActive(visible);
-                if (!visible) continue;
+                cards[i].gameObject.SetActive(i < count);
+                if (i >= count) continue;
+                // Some stages have fewer than three eligible upgrades.
+                ((RectTransform)cards[i].transform).anchoredPosition =
+                    new Vector2((i - (count - 1) * 0.5f) * 338f, -60f);
                 RunUpgradeKind kind = manager.Choices[i];
                 int id = (int)kind;
-                titles[i].text = RunUpgradeManager.Titles[id];
-                descriptions[i].text = RunUpgradeManager.Descriptions[id];
-                cardIcons[i].sprite = id < icons.Length ? icons[id] : null;
-                int stacks = manager.StackCount(kind);
-                footers[i].text = stacks > 0 ? $"ĐÃ NHẬN {stacks} LẦN" : "CHỌN THẺ";
-                footers[i].color = new Color(0.6f, 0.76f, 0.87f);
+                string title = RunUpgradeManager.Titles[id];
+                titles[i].text = title.Substring(0, 1) + title.Substring(1).ToLowerInvariant();
+                descriptions[i].text = kind switch
+                {
+                    RunUpgradeKind.Credits => "Nhận ngay 200 tín dụng.",
+                    RunUpgradeKind.Repair => "Hồi 20% máu nhà chính.",
+                    RunUpgradeKind.SkillCooldown => "Giảm 10% thời gian hồi kỹ năng.",
+                    _ => RunUpgradeManager.Descriptions[id]
+                };
+                cardIcons[i].sprite = icons != null && id < icons.Length && icons[id] != null
+                    ? icons[id] : Art("bolt");
+                int earned = manager.StackCount(kind);
+                stacks[i].text = earned > 0 ? $"×{earned}" : "";
+                footers[i].text = "Chọn";
+                footers[i].color = Gold;
+                arrows[i].sprite = Art("arrow");
+                arrows[i].color = Gold;
+                arrows[i].rectTransform.anchoredPosition = new Vector2(33, -137);
                 cards[i].transform.localScale = Vector3.one;
                 selectionBorders[i].enabled = false;
             }
@@ -158,14 +172,19 @@ namespace AnutoTD.UI
         private void Select(int index)
         {
             selected = index;
-            confirmButton.interactable = true;
+            window.sizeDelta = new Vector2(1080, 626);
+            content.anchoredPosition = new Vector2(0, 37);
+            confirmButton.gameObject.SetActive(true);
             for (int i = 0; i < manager.Choices.Count; i++)
             {
                 bool chosen = i == index;
                 selectionBorders[i].enabled = chosen;
                 cards[i].transform.localScale = Vector3.one * (chosen ? 1.025f : 1f);
-                footers[i].text = chosen ? "ĐÃ CHỌN" : "CHỌN THẺ";
-                footers[i].color = chosen ? Gold : new Color(0.6f, 0.76f, 0.87f);
+                footers[i].text = chosen ? "Đã chọn" : "Chọn";
+                footers[i].color = chosen ? Mint : Gold;
+                arrows[i].sprite = Art(chosen ? "check" : "arrow");
+                arrows[i].color = footers[i].color;
+                arrows[i].rectTransform.anchoredPosition = new Vector2(chosen ? 46 : 33, -137);
             }
             GameAudio.PlayEffect(0, 0.25f, 1.4f);
         }

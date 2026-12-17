@@ -1,79 +1,101 @@
+using AnutoTD.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static AnutoTD.UI.SiegeUI;
 
 namespace AnutoTD.UI
 {
     public partial class StageResultUI
     {
-        private TMP_FontAsset resultFont;
+        private RectTransform resultWindow;
+        private RectTransform resultsSurface;
+        private RectTransform resultAccent;
+        private RectTransform resultStars;
+        private TextMeshProUGUI resultStage;
+        private Sprite starShape;
 
-        // Keep the original scene panel, ribbon, stars and message.
         private void BuildResultLayout()
         {
-            Font source = Resources.Load<Font>("Results/ResultFont");
-            if (source != null) resultFont = TMP_FontAsset.CreateFontAsset(source);
-            if (titleText != null)
+            // Keep the scene overlay and its full-screen raycast blocker.
+            foreach (Transform child in resultOverlay.transform) child.gameObject.SetActive(false);
+            Image shade = resultOverlay.GetComponent<Image>();
+            shade.color = Hex("021116DB");
+            shade.raycastTarget = true;
+
+            RectTransform layout = Fit("ResultLayout", resultOverlay.transform);
+            resultWindow = Card("ResultWindow", layout, 0, 0, 532, 624, Line).rectTransform;
+            resultsSurface = Card("Surface", resultWindow, 0, 0, 528, 620, Panel).rectTransform;
+            resultAccent = Box("Accent", resultWindow, -180, 311, 85, 6, Gold).rectTransform;
+            resultStage = Label("Stage", resultWindow, "", 0, 256, 440, 30, 18, Gold);
+            titleText = Label("Title", resultWindow, "", 0, 196, 466, 67, 44, White);
+            resultMessageText = Label("Message", resultWindow, "", 0, -10, 460, 87, 22, White, bold: false);
+
+            resultStars = Rect("Stars", resultWindow, 0, 89, 350, 106);
+            starShape = Art("star");
+            for (int i = 0; i < starImages.Length; i++)
             {
-                if (resultFont != null) titleText.font = resultFont;
-                titleText.fontStyle = FontStyles.Bold;
-                titleText.enableAutoSizing = true;
-                titleText.fontSizeMin = 26f;
-                titleText.fontSizeMax = 44f;
-                titleText.alignment = TextAlignmentOptions.Center;
+                Image star = starImages[i];
+                if (star == null) continue;
+                RectTransform rect = star.rectTransform;
+                rect.SetParent(resultStars, false);
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(70, 70);
+                rect.anchoredPosition = new Vector2(85 * (i - (starImages.Length - 1) * 0.5f), 0);
+                star.raycastTarget = false;
+                star.preserveAspect = true;
             }
 
-            levelSelectButton = Instantiate(retryButton, retryButton.transform.parent);
-            if (resultMessageText != null)
+            // The listeners are owned by StageResultUI.Awake/OnDestroy.
+            nextButton = Btn("NextButton", resultWindow, "Màn tiếp theo", 0, -84, 444, 66, null, true, 24);
+            Icon("arrow", nextButton.transform, 167, 0, 25, Ink);
+            retryButton = Btn("RetryButton", resultWindow, "Chơi lại", 0, -163, 444, 66, null);
+            Icon("reset", retryButton.transform, -167, 0, 23, White);
+            levelSelectButton = Btn("LevelSelectButton", resultWindow, "Chiến dịch", 0, -242, 444, 66, null);
+            Icon("map", levelSelectButton.transform, -167, 0, 23, White);
+        }
+
+        private void StyleStar(Image image, bool filled)
+        {
+            if (starShape == null)
             {
-                resultMessageText.font = MenuUIFactory.HudFont;
-                resultMessageText.enableAutoSizing = true;
-                resultMessageText.fontSizeMin = 18f;
-                resultMessageText.fontSizeMax = 26f;
-                resultMessageText.rectTransform.sizeDelta = new Vector2(740f, 94f);
+                image.sprite = filled ? filledStarSprite : emptyStarSprite;
+                return;
             }
-            levelSelectButton.name = "LevelSelectButton";
-            levelSelectButton.onClick = new Button.ButtonClickedEvent();
-            StyleResultButton(retryButton, "CHƠI LẠI", new Color(0.12f, 0.25f, 0.36f));
-            StyleResultButton(nextButton, "TIẾP TỤC", new Color(0.04f, 0.4f, 0.52f));
-            StyleResultButton(levelSelectButton, "CHỌN MÀN", new Color(0.12f, 0.25f, 0.36f));
-            levelSelectButton.transform.SetAsFirstSibling();
-
-            RectTransform row = (RectTransform)retryButton.transform.parent;
-            row.anchorMin = row.anchorMax = new Vector2(0.5f, 0f);
-            row.pivot = new Vector2(0.5f, 0.5f);
-            row.anchoredPosition = new Vector2(0f, 65f);
-            row.sizeDelta = new Vector2(740f, 60f);
-            HorizontalLayoutGroup layout = row.GetComponent<HorizontalLayoutGroup>();
-            if (layout == null) layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.childAlignment = TextAnchor.MiddleCenter;
-            layout.spacing = 20f;
-            layout.childControlWidth = layout.childControlHeight = false;
-            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            image.sprite = starShape;
+            image.color = filled ? Gold : Line;
         }
 
-        private void StyleResultButton(Button button, string caption, Color color)
+        private void LayoutResultButtons(bool won)
         {
-            RectTransform rect = (RectTransform)button.transform;
-            rect.sizeDelta = new Vector2(220f, 60f);
-            Image image = button.GetComponent<Image>();
-            if (image != null) image.color = color;
-            TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>();
-            if (label == null) return;
-            label.text = caption;
-            if (resultFont != null) label.font = resultFont;
-            label.fontStyle = FontStyles.Bold;
-            label.fontSize = 24f;
-            label.alignment = TextAlignmentOptions.Center;
-            label.color = Color.white;
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
-        }
+            StageManager stage = StageManager.Instance;
+            resultStage.text = stage != null && stage.CurrentStage != null
+                ? $"{Region(stage.CurrentStage.mapIndex)}   /   MÀN {stage.CurrentStageIndex:00}" : "CYBERSIEGE";
+            resultStars.gameObject.SetActive(won);
+            bool hasNext = nextButton.gameObject.activeSelf;
+            float halfHeight = won ? (hasNext ? 312f : 272f) : 222f;
+            resultWindow.sizeDelta = new Vector2(532, 2 * halfHeight);
+            resultsSurface.sizeDelta = resultWindow.sizeDelta - new Vector2(4, 4);
+            resultAccent.anchoredPosition = new Vector2(-180, halfHeight - 1);
+            resultStage.rectTransform.anchoredPosition = new Vector2(0, halfHeight - 55);
+            titleText.rectTransform.anchoredPosition = new Vector2(0, halfHeight - 113);
+            titleText.color = won ? White : Red;
+            resultStars.anchoredPosition = new Vector2(0, halfHeight - 224);
+            resultMessageText.rectTransform.anchoredPosition = new Vector2(0, halfHeight - (won ? 316 : 193));
+            ((RectTransform)retryButton.transform).anchoredPosition = new Vector2(0, -halfHeight + 149);
+            ((RectTransform)levelSelectButton.transform).anchoredPosition = new Vector2(0, -halfHeight + 70);
 
-        private void LayoutResultButtons()
-        {
-            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)retryButton.transform.parent);
+            if (!hasNext)
+            {
+                // Retry is the primary action after a defeat and on the last stage.
+                retryButton.image.sprite = nextButton.image.sprite;
+                retryButton.image.type = nextButton.image.type;
+                retryButton.image.color = nextButton.image.color;
+                retryButton.colors = nextButton.colors;
+                retryButton.GetComponentInChildren<TextMeshProUGUI>(true).color = Ink;
+                foreach (Image image in retryButton.GetComponentsInChildren<Image>(true))
+                    if (image != retryButton.image) image.color = Ink;
+            }
         }
     }
 }

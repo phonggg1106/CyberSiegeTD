@@ -136,12 +136,12 @@ namespace AnutoTD.UI
                 SaveSystem.RecordWin(StageManager.Instance.CurrentStageIndex, earnedStars);
             }
 
-            titleText.text = "CHIẾN THẮNG";
+            titleText.text = "Chiến thắng";
 
             resultMessageText.text =
-                $"Máu nhà còn lại: {currentHealth}/{maxHealth}";
+                $"Nhà chính còn {currentHealth} / {maxHealth} HP.";
             if (StageChallengeManager.Instance != null && StageChallengeManager.Instance.HasChallenge)
-                resultMessageText.text += "\n<size=20><color=#8DE6C0>ĐÃ ĐẠT THỬ THÁCH BẮT BUỘC</color></size>";
+                resultMessageText.text += "\n<size=20><color=#8DE6C0>Đã hoàn thành thử thách</color></size>";
 
             // Ban đầu cho cả ba sao ở trạng thái chưa fill.
             SetStars(0);
@@ -149,7 +149,7 @@ namespace AnutoTD.UI
 
             nextButton.gameObject.SetActive(StageManager.Instance != null && StageManager.Instance.HasNextStage);
 
-            OpenPopup();
+            OpenPopup(true);
 
             if (starAnimationCoroutine != null)
             {
@@ -170,7 +170,7 @@ namespace AnutoTD.UI
             }
 
             titleText.text = GameManager.Instance != null && GameManager.Instance.FailedStageChallenge
-                ? "THỬ THÁCH THẤT BẠI" : "THẤT BẠI";
+                ? "Thử thách thất bại" : "Thất bại";
 
             resultMessageText.text = GameManager.Instance != null
                 ? GameManager.Instance.FailureReason : "Nhà chính đã bị phá hủy";
@@ -181,15 +181,14 @@ namespace AnutoTD.UI
 
             nextButton.gameObject.SetActive(false);
 
-            OpenPopup();
+            OpenPopup(false);
         }
 
-        private void OpenPopup()
+        private void OpenPopup(bool won)
         {
             resultOverlay.transform.SetAsLastSibling();
             resultOverlay.SetActive(true);
-            LayoutResultButtons();
-
+            LayoutResultButtons(won);
 
             // Dừng quái, tháp, đạn và WaveSpawner.
             Time.timeScale = 0f;
@@ -230,11 +229,7 @@ namespace AnutoTD.UI
                     continue;
                 }
 
-                bool isFilled = i < earnedStars;
-
-                starImages[i].sprite = isFilled
-                    ? filledStarSprite
-                    : emptyStarSprite;
+                StyleStar(starImages[i], i < earnedStars);
             }
         }
 
@@ -278,8 +273,7 @@ namespace AnutoTD.UI
                 Vector3 originalScale =
                     starOriginalScales[i];
 
-                // Đổi sprite sang trạng thái đã fill.
-                star.sprite = filledStarSprite;
+                StyleStar(star, true);
 
                 // Bắt đầu với kích thước nhỏ.
                 star.transform.localScale =
