@@ -62,8 +62,7 @@ namespace AnutoTD.Combat
         public float laserRange = 10f;
         [Tooltip("Độ rộng vùng quét trúng mục tiêu của tia laser")]
         public float laserHitWidth = 0.25f;
-        [Tooltip("Trục chiều dài của ảnh Laser trong Asset (Y nếu ảnh dọc, X nếu ảnh ngang)")]
-        public bool assetPointsUp = true;
+        [SerializeField, Min(0.01f)] private float beamHeight = 0.12f;
 
         [Header("Cơ chế Bouncing Laser")]
         public bool isBouncingLaser = false;
@@ -82,15 +81,9 @@ namespace AnutoTD.Combat
         private Vector3 moveDirection = Vector3.right;
         private bool hasHit = false;
 
-        // Biến phục vụ hiệu ứng mờ dần của Asset Laser
-        private float laserTimer = 0f;
-        private SpriteRenderer laserSpriteRenderer;
-        private Vector3 initialLaserScale;
-        private Color initialLaserColor;
-
-        private readonly HashSet<EnemyController> bouncedEnemies =
-            new HashSet<EnemyController>();
-        private int bounceHitCount = 0;
+        private float laserTimer;
+        private SpriteRenderer[] beamSegments;
+        private readonly HashSet<EnemyController> bouncedEnemies = new HashSet<EnemyController>();
         private Vector3 mineLandingPosition;
         private bool mineLanded;
 
@@ -156,7 +149,7 @@ namespace AnutoTD.Combat
             ActiveGluePatches.Remove(this);
         }
 
-        public void Initialize(Transform target, float dmg, float spd, Vector3 towerPosition)
+        public void Initialize(Transform target, float dmg, float spd, Vector3 towerPosition, float towerRange)
         {
             targetEnemy = target;
             sourceTowerPosition = towerPosition;
@@ -168,13 +161,27 @@ namespace AnutoTD.Combat
                 moveDirection = (target.position - transform.position).normalized;
             }
 
-            // Nếu là Laser: Kéo dài Asset và xử lý xuyên thấu tức thì
-            if (isLaser)
+            if (isLaser || isBouncingLaser)
             {
-                Collider2D col = GetComponent<Collider2D>();
-                if (col != null) col.enabled = false;
+                GetComponent<CircleCollider2D>().enabled = false;
+                var sprite = GetComponent<SpriteRenderer>();
+                if (sprite != null) sprite.enabled = false;
+                if (target == null) { Destroy(gameObject); return; }
 
-                FireLaser();
+                var points = new List<Vector3> { transform.position };
+                if (isBouncingLaser)
+                    FireChain(target.GetComponentInParent<EnemyController>(), points);
+                else
+                    FireLaser(points, towerRange);
+
+                if (points.Count < 2) { Destroy(gameObject); return; }
+                if (sprite == null || sprite.sprite == null) { Destroy(gameObject); return; }
+                transform.localScale = Vector3.one;
+                transform.rotation = Quaternion.identity;
+                beamSegments = new SpriteRenderer[points.Count - 1];
+                for (int i = 0; i < beamSegments.Length; i++)
+                    beamSegments[i] = CreateBeam(sprite, points[i], points[i + 1]);
+                UpdateLaserFade();
                 Destroy(gameObject, laserDuration);
                 return;
             }
@@ -185,7 +192,7 @@ namespace AnutoTD.Combat
         private void Update()
         {
             if (isMine || isGroundGlue) return;
-            if (isLaser)
+            if (isLaser || isBouncingLaser)
             {
                 UpdateLaserFade();
                 return;
@@ -217,89 +224,77 @@ namespace AnutoTD.Combat
             transform.rotation = Quaternion.Euler(0, 0, angle + rotationOffset);
         }
 
-        private void FireLaser()
+        private void FireLaser(List<Vector3> points, float towerRange)
         {
-            // 1. Lưu điểm xuất phát tại nòng súng để quét sát thương
-            Vector3 muzzlePos = transform.position;
-
-            // 2. Xoay Asset theo hướng bắn
-            float angle = Mathf.Atan2(moveDirection.y, moveDirection.x) * Mathf.Rad2Deg;
-            transform.rotation = Quaternion.Euler(0, 0, angle + rotationOffset);
-
-            // 3. Kéo dài Sprite Asset và dịch tâm ra phía trước để không bị giãn ngược về sau
-            laserSpriteRenderer = GetComponent<SpriteRenderer>();
-            if (laserSpriteRenderer != null && laserSpriteRenderer.sprite != null)
+            Vector2 origin = transform.position;
+            Vector2 direction = ((Vector2)targetEnemy.position - origin).normalized;
+            if (direction == Vector2.zero) direction = Vector2.right;
+            // Intersect the muzzle ray with the tower's current range circle, including fog.
+            Vector2 offset = origin - (Vector2)sourceTowerPosition;
+            float along = Vector2.Dot(offset, direction);
+            float edge = Mathf.Sqrt(Mathf.Max(0f, along * along + towerRange * towerRange - offset.sqrMagnitude)) - along;
+            float reach = Mathf.Clamp(edge, 0f, laserRange);
+            float end = 0f;
+            foreach (var hit in Physics2D.CircleCastAll(origin, laserHitWidth * 0.5f, direction, reach))
             {
-                laserSpriteRenderer.enabled = true;
-                initialLaserColor = laserSpriteRenderer.color;
-
-                Vector2 spriteSize = laserSpriteRenderer.sprite.bounds.size;
-                Vector3 currentScale = transform.localScale;
-
-                if (assetPointsUp)
-                {
-                    float scaleY = (spriteSize.y > 0) ? (laserRange / spriteSize.y) : laserRange;
-                    transform.localScale = new Vector3(currentScale.x, scaleY, currentScale.z);
-                }
-                else
-                {
-                    float scaleX = (spriteSize.x > 0) ? (laserRange / spriteSize.x) : laserRange;
-                    transform.localScale = new Vector3(scaleX, currentScale.y, currentScale.z);
-                }
-
-                // Dịch chuyển vị trí tia laser tiến lên nửa đoạn đường (bù trừ cho Pivot nằm ở Center)
-                transform.position = muzzlePos + moveDirection * (laserRange * 0.5f);
-
-                initialLaserScale = transform.localScale;
+                var enemy = hit.collider.GetComponentInParent<EnemyController>();
+                if (enemy == null || enemy.IsDead || enemy.IsBeingTeleported) continue;
+                Vector2 center = enemy.transform.position;
+                float distance = Vector2.Dot(center - origin, direction);
+                if (distance < 0f || Vector2.Distance(center, sourceTowerPosition) > towerRange ||
+                    !bouncedEnemies.Add(enemy)) continue;
+                end = Mathf.Max(end, Mathf.Min(distance, reach));
+                enemy.TakeDamage(damage, damageType);
+                if (isGlue) enemy.ApplySlow(slowPercent, EffectiveSlowDuration);
             }
+            if (end > 0f) points.Add(origin + direction * end);
+        }
 
-            // 4. Quét xuyên thấu bắt đầu từ đúng nòng súng (muzzlePos)
-            RaycastHit2D[] hits = Physics2D.CircleCastAll(muzzlePos, laserHitWidth * 0.5f, moveDirection, laserRange);
-            HashSet<EnemyController> hitEnemies = new HashSet<EnemyController>();
-
-            foreach (var hit in hits)
+        private void FireChain(EnemyController enemy, List<Vector3> points)
+        {
+            for (int i = 0; i < maxBounceTargets && enemy != null; i++)
             {
-                if (hit.collider == null) continue;
-
-                EnemyController enemy = hit.collider.GetComponent<EnemyController>();
-                if (enemy != null && !enemy.IsDead && hitEnemies.Add(enemy))
-                {
-                    enemy.TakeDamage(damage, damageType);
-
-                    if (isGlue)
-                    {
-                        enemy.ApplySlow(slowPercent, EffectiveSlowDuration);
-                    }
-
-                    SpawnHitEffect(enemy, hit.point);
-                }
+                if (enemy.IsDead || enemy.IsBeingTeleported || !bouncedEnemies.Add(enemy)) break;
+                Vector3 impact = enemy.transform.position;
+                points.Add(impact);
+                enemy.TakeDamage(damage, damageType);
+                if (i + 1 >= maxBounceTargets) break;
+                damage *= bounceDamageMultiplier;
+                enemy = FindNearestBounceTarget(impact);
             }
+        }
+
+        private SpriteRenderer CreateBeam(SpriteRenderer source, Vector3 start, Vector3 end)
+        {
+            var segment = new GameObject("LaserSegment").AddComponent<SpriteRenderer>();
+            segment.sprite = source.sprite;
+            segment.sharedMaterial = source.sharedMaterial;
+            segment.sortingLayerID = source.sortingLayerID;
+            segment.sortingOrder = source.sortingOrder;
+            Vector2 delta = end - start;
+            Vector2 size = source.sprite.bounds.size;
+            var layer = segment.transform;
+            layer.SetParent(transform, false);
+            layer.position = (start + end) * 0.5f;
+            layer.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+            layer.localScale = new Vector3(delta.magnitude / size.x, beamHeight / size.y, 1f);
+            return segment;
         }
 
         private void UpdateLaserFade()
         {
-            if (laserSpriteRenderer == null) return;
-
+            if (beamSegments == null) return;
+            float t = Mathf.Clamp01(laserTimer / Mathf.Max(0.01f, laserDuration));
             laserTimer += Time.deltaTime;
-            float progress = Mathf.Clamp01(laserTimer / laserDuration);
-
-            // Thu hẹp bề ngang của Asset (giữ nguyên chiều dài laserRange) và mờ dần Alpha
-            Vector3 newScale = initialLaserScale;
-            if (assetPointsUp)
-                newScale.x = Mathf.Lerp(initialLaserScale.x, 0f, progress);
-            else
-                newScale.y = Mathf.Lerp(initialLaserScale.y, 0f, progress);
-
-            transform.localScale = newScale;
-
-            Color fadeColor = initialLaserColor;
-            fadeColor.a = Mathf.Lerp(initialLaserColor.a, 0f, progress);
-            laserSpriteRenderer.color = fadeColor;
+            float strength = Mathf.SmoothStep(0.08f, 1f, t / 0.22f) *
+                (1f - Mathf.SmoothStep(0f, 1f, (t - 0.38f) / 0.62f));
+            foreach (var segment in beamSegments)
+                segment.color = new Color(1f, 1f, 1f, 0.78f * strength);
         }
 
         private void OnTriggerEnter2D(Collider2D collision)
         {
-            if (isLaser || hasHit || ((isMine || isGroundGlue) && !mineLanded)) return;
+            if (isLaser || isBouncingLaser || hasHit || ((isMine || isGroundGlue) && !mineLanded)) return;
 
             EnemyController enemy = collision.GetComponentInParent<EnemyController>();
             if (enemy != null)
@@ -316,19 +311,12 @@ namespace AnutoTD.Combat
                     return;
                 }
                 if (isMine && enemy.IsFlying) return;
-                if (isBouncingLaser && bouncedEnemies.Contains(enemy)) return;
                 HitTarget(enemy);
             }
         }
 
         private void HitTarget(EnemyController directTarget)
         {
-            if (isBouncingLaser)
-            {
-                HitBouncingTarget(directTarget);
-                return;
-            }
-
             if (hasHit) return;
             hasHit = true;
 
@@ -350,6 +338,7 @@ namespace AnutoTD.Combat
 
             if (isAOE)
             {
+                BlastRadiusEffect.Show(transform.position, aoeRadius);
                 Collider2D[] hitColliders = Physics2D.OverlapCircleAll(transform.position, aoeRadius);
                 foreach (var col in hitColliders)
                 {
@@ -377,46 +366,6 @@ namespace AnutoTD.Combat
             }
 
             Destroy(gameObject);
-        }
-
-        private void HitBouncingTarget(EnemyController directTarget)
-        {
-            if (hasHit || directTarget == null || directTarget.IsDead)
-            {
-                return;
-            }
-
-            if (!bouncedEnemies.Add(directTarget))
-            {
-                return;
-            }
-
-            Vector3 impactPosition = directTarget.transform.position;
-
-            SpawnHitEffect(directTarget, impactPosition);
-
-            directTarget.TakeDamage(damage, damageType);
-            bounceHitCount++;
-
-            if (bounceHitCount >= maxBounceTargets)
-            {
-                hasHit = true;
-                Destroy(gameObject);
-                return;
-            }
-
-            EnemyController nextTarget = FindNearestBounceTarget(impactPosition);
-            if (nextTarget == null)
-            {
-                hasHit = true;
-                Destroy(gameObject);
-                return;
-            }
-
-            transform.position = impactPosition;
-            damage *= bounceDamageMultiplier;
-            targetEnemy = nextTarget.transform;
-            moveDirection = (targetEnemy.position - transform.position).normalized;
         }
 
         private void SpawnHitEffect(EnemyController enemy, Vector3 fallbackPosition)
@@ -453,7 +402,7 @@ namespace AnutoTD.Combat
                 EnemyController enemy =
                     nearbyCollider.GetComponentInParent<EnemyController>();
 
-                if (enemy == null || enemy.IsDead || bouncedEnemies.Contains(enemy))
+                if (enemy == null || enemy.IsDead || enemy.IsBeingTeleported || bouncedEnemies.Contains(enemy))
                 {
                     continue;
                 }
@@ -462,7 +411,7 @@ namespace AnutoTD.Combat
                     enemy.transform.position - origin
                 ).sqrMagnitude;
 
-                if (sqrDistance < nearestSqrDistance)
+                if (sqrDistance <= bounceRange * bounceRange && sqrDistance < nearestSqrDistance)
                 {
                     nearestSqrDistance = sqrDistance;
                     nearestEnemy = enemy;

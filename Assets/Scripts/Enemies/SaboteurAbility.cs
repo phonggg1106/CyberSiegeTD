@@ -7,8 +7,8 @@ namespace AnutoTD.Enemies
     public class SaboteurAbility : MonoBehaviour
     {
         [SerializeField] private float sabotageRadius = 1.8f;
-        [SerializeField] private float disableDuration = 3.5f;
-        [SerializeField] private float abilityCooldown = 5f;
+        [SerializeField] private float disableDuration = 1.5f;
+        [SerializeField] private float abilityCooldown = 7f;
 
         private float cooldown;
 

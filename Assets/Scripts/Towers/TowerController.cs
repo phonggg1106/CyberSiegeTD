@@ -242,7 +242,7 @@ namespace AnutoTD.Towers
             Projectile proj = projObj.GetComponent<Projectile>();
             if (proj != null)
             {
-                proj.Initialize(currentTarget, Damage, towerData.projectileSpeed, transform.position);
+                proj.Initialize(currentTarget, Damage, towerData.projectileSpeed, transform.position, Range);
             }
         }
 

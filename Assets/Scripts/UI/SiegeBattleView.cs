@@ -51,7 +51,7 @@ namespace AnutoTD.UI
                 new Vector2(.5f, .5f), white.width, 0, SpriteMeshType.FullRect);
             fog.transform.localScale = new Vector3(1600f / UnitsX, FieldHeight / UnitsY, 1);
             fog.sortingOrder = 0;
-            fog.color = Hex(QualitySettings.activeColorSpace == ColorSpace.Linear ? "BBD7E611" : "CBE1EF29");
+            fog.color = Hex(QualitySettings.activeColorSpace == ColorSpace.Linear ? "BBD7E608" : "CBE1EF14");
             fog.enabled = false;
         }
 

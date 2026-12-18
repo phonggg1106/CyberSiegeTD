@@ -84,7 +84,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -8529638411607939490, guid: 7cc47071130aec1478e74ce4f53ddf6d, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 95401be748b04946974f3514af0740bf, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -153,10 +153,10 @@ MonoBehaviour:
   damageType: 1
   isMine: 0
   isLaser: 1
-  laserDuration: 0.12
+  laserDuration: 0.22
   laserRange: 10
   laserHitWidth: 0.25
-  assetPointsUp: 1
+  beamHeight: 0.105
 --- !u!50 &6633248575993236912
 Rigidbody2D:
   serializedVersion: 5
