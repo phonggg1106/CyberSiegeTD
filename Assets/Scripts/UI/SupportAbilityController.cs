@@ -14,9 +14,6 @@ namespace AnutoTD.UI
 {
     public class SupportAbilityController : MonoBehaviour
     {
-        private static readonly string[] Names = { "EMP", "Không kích", "Quá tải" };
-        private static readonly string[] IconPaths =
-            { "Abilities/emp_icon", "Abilities/airstrike_icon", "Abilities/overdrive_icon" };
         private static readonly float[] Cooldowns = { 20f, 30f, 25f };
         private static readonly float[] Radii = { 2.8f, 2.3f, 3f };
         private const float AirstrikeDamage = 320f;
@@ -39,13 +36,12 @@ namespace AnutoTD.UI
         };
 
         private readonly float[] readyAt = new float[3];
-        private readonly Button[] buttons = new Button[3];
-        private readonly Image[] backgrounds = new Image[3];
-        private readonly Image[] icons = new Image[3];
-        private readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[3];
+        [SerializeField] private Button[] buttons = new Button[3];
+        [SerializeField] private Image[] backgrounds = new Image[3];
+        [SerializeField] private Image[] icons = new Image[3];
+        [SerializeField] private TextMeshProUGUI[] labels = new TextMeshProUGUI[3];
         private readonly int[] secondsShown = new int[3];
         private static readonly Color IdleBorder = SiegeUI.Hex("35515b");
-        private static readonly string[] Shortcuts = { "Q", "W", "E" };
         private static SupportAbilityController active;
         public static bool IsAiming => active != null && active.selected >= 0;
         public static int CancelledAtFrame { get; private set; } = -1;
@@ -54,7 +50,7 @@ namespace AnutoTD.UI
         {
             if (IsAiming) active.CancelSelection();
         }
-        private readonly TextMeshProUGUI[] cooldownLabels = new TextMeshProUGUI[3];
+        [SerializeField] private TextMeshProUGUI[] cooldownLabels = new TextMeshProUGUI[3];
         private int selected = -1;
         private int selectedFrame;
         private SupportAbilityVfx preview;
@@ -63,7 +59,11 @@ namespace AnutoTD.UI
         private void Awake()
         {
             active = this;
-            BuildToolbar();
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                int index = i;
+                buttons[i].onClick.AddListener(() => SelectAbility(index));
+            }
         }
 
         private void Update()
@@ -265,34 +265,6 @@ namespace AnutoTD.UI
                 if (enemy != null && !enemy.IsDead) enemies.Add(enemy);
             }
             return enemies;
-        }
-
-        private void BuildToolbar()
-        {
-            RectTransform toolbar = SiegeUI.Rect("SupportAbilities", transform, 274, -381, 353, 104);
-            for (int i = 0; i < buttons.Length; i++)
-            {
-                int index = i;
-                backgrounds[i] = SiegeUI.Card(Names[i], toolbar, (i - 1) * 121, 0, 111, 104,
-                    IdleBorder, true);
-                RectTransform slot = backgrounds[i].rectTransform;
-                Shadow shadow = slot.gameObject.AddComponent<Shadow>();
-                shadow.effectColor = SiegeUI.Hex("071a20");
-                shadow.effectDistance = new Vector2(0f, -4f);
-                Image surface = SiegeUI.Card("Surface", slot, 0, 0, 107, 100, SiegeUI.Hex("132f3a"));
-                Button button = buttons[i] = slot.gameObject.AddComponent<Button>();
-                button.targetGraphic = surface;
-                button.navigation = new Navigation { mode = Navigation.Mode.None };
-                ColorBlock colors = button.colors;
-                colors.highlightedColor = new Color(1.65f, 1.5f, 1.4f);
-                colors.pressedColor = new Color(0.7f, 0.8f, 0.85f);
-                button.colors = colors;
-                button.onClick.AddListener(() => SelectAbility(index));
-                icons[i] = SiegeUI.Pic("Icon", slot, Resources.Load<Sprite>(IconPaths[i]), 0, 10, 73, 73);
-                labels[i] = SiegeUI.Label("Label", slot, Names[i], 0, -35, 103, 24, 16, SiegeUI.White, weight: 600);
-                cooldownLabels[i] = SiegeUI.Label("Cooldown", slot, "", 0, 10, 104, 42, 26, SiegeUI.White);
-                GameplayHUD.AddShortcut(slot, Shortcuts[i], 111);
-            }
         }
 
         private void OnDestroy()

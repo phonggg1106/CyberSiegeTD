@@ -39,7 +39,7 @@ namespace AnutoTD.UI
             var input = hud.gameObject.AddComponent<SiegeBuildInput>();
             active = input;
             input.cards = cards;
-            input.inspector = hud.GetComponentInParent<TowerInfoPanel>();
+            input.inspector = hud.parent.GetComponentInChildren<TowerInfoPanel>(true);
             input.borders = new Image[cards.Length];
             for (int i = 0; i < cards.Length; i++)
             {

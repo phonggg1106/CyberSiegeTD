@@ -8,52 +8,12 @@ namespace AnutoTD.UI
 {
     public partial class StageResultUI
     {
-        private RectTransform resultWindow;
-        private RectTransform resultsSurface;
-        private RectTransform resultAccent;
-        private RectTransform resultStars;
-        private TextMeshProUGUI resultStage;
+        [SerializeField] private RectTransform resultWindow;
+        [SerializeField] private RectTransform resultsSurface;
+        [SerializeField] private RectTransform resultAccent;
+        [SerializeField] private RectTransform resultStars;
+        [SerializeField] private TextMeshProUGUI resultStage;
         private Sprite starShape;
-
-        private void BuildResultLayout()
-        {
-            // Keep the scene overlay and its full-screen raycast blocker.
-            foreach (Transform child in resultOverlay.transform) child.gameObject.SetActive(false);
-            Image shade = resultOverlay.GetComponent<Image>();
-            shade.color = Hex("021116DB");
-            shade.raycastTarget = true;
-
-            RectTransform layout = Fit("ResultLayout", resultOverlay.transform);
-            resultWindow = Card("ResultWindow", layout, 0, 0, 532, 624, Line).rectTransform;
-            resultsSurface = Card("Surface", resultWindow, 0, 0, 528, 620, Panel).rectTransform;
-            resultAccent = Box("Accent", resultWindow, -180, 311, 85, 6, Gold).rectTransform;
-            resultStage = Label("Stage", resultWindow, "", 0, 256, 440, 30, 18, Gold);
-            titleText = Label("Title", resultWindow, "", 0, 196, 466, 67, 44, White);
-            resultMessageText = Label("Message", resultWindow, "", 0, -10, 460, 87, 22, White, bold: false);
-
-            resultStars = Rect("Stars", resultWindow, 0, 89, 350, 106);
-            starShape = Art("star");
-            for (int i = 0; i < starImages.Length; i++)
-            {
-                Image star = starImages[i];
-                if (star == null) continue;
-                RectTransform rect = star.rectTransform;
-                rect.SetParent(resultStars, false);
-                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.sizeDelta = new Vector2(70, 70);
-                rect.anchoredPosition = new Vector2(85 * (i - (starImages.Length - 1) * 0.5f), 0);
-                star.raycastTarget = false;
-                star.preserveAspect = true;
-            }
-
-            // The listeners are owned by StageResultUI.Awake/OnDestroy.
-            nextButton = Btn("NextButton", resultWindow, "Màn tiếp theo", 0, -84, 444, 66, null, true, 24);
-            Icon("arrow", nextButton.transform, 167, 0, 25, Ink);
-            retryButton = Btn("RetryButton", resultWindow, "Chơi lại", 0, -163, 444, 66, null);
-            Icon("reset", retryButton.transform, -167, 0, 23, White);
-            levelSelectButton = Btn("LevelSelectButton", resultWindow, "Chiến dịch", 0, -242, 444, 66, null);
-            Icon("map", levelSelectButton.transform, -167, 0, 23, White);
-        }
 
         private void StyleStar(Image image, bool filled)
         {

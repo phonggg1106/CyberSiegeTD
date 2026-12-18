@@ -159,6 +159,19 @@ namespace AnutoTD.UI
         }
 
         // The preview uses installed Windows faces. No system font files are bundled.
+        // Prefabs store a portable preview font. Resolve the same platform faces as dynamic labels.
+        internal static void BindFonts(Component root)
+        {
+            foreach (var label in root.GetComponentsInChildren<TextMeshProUGUI>(true))
+            {
+                if (label.font != TMP_Settings.defaultFontAsset) continue;
+                int weight = (int)label.fontWeight;
+                label.font = Typeface(weight);
+                label.fontStyle = weight >= 600 && label.font == MenuUIFactory.HudFont
+                    ? FontStyles.Bold : FontStyles.Normal;
+            }
+        }
+
         private static TMP_FontAsset Typeface(int weight)
         {
             if (Fonts.TryGetValue(weight, out var font) && font != null) return font;

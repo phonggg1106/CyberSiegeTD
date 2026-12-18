@@ -23,109 +23,65 @@ namespace AnutoTD.UI
             mapSprites = maps;
             towerSprites = towers;
             enemySprites = enemies;
-            panel = Rect("Briefing", canvas, 530, -47, 540, 806);
-            Pic("Panel", panel, Art("BriefWash"), 0, 0, 540, 806, false).raycastTarget = true;
-            Box("Edge", panel, -269, 0, 2, 806, Hex("47606A"));
+            panel = (RectTransform)canvas.Find("Briefing");
+            SiegeUI.BindFonts(panel);
+            page = (RectTransform)panel.Find("Stage");
+            summary = (RectTransform)page.Find("Summary");
+            details = page.Find("Forecast") as RectTransform;
+            page.Find("Play").GetComponent<Button>().onClick.AddListener(Play);
+            summary.Find("Details").GetComponent<Button>().onClick.AddListener(ShowDetails);
         }
 
         private void NewPage()
         {
-            if (page != null)
-            {
-                page.gameObject.SetActive(false);
-                Destroy(page.gameObject);
-            }
-            page = Rect("Stage", panel, 0, 0, 540, 806);
-            selectedStage = null;
-            summary = details = null;
+            if(details!=null){Destroy(details.gameObject);details=null;}
+            selectedStage=null;
+            summary.gameObject.SetActive(true);
         }
 
         internal void ShowLocked(int firstStage)
         {
             NewPage();
-            Icon("lock", page, 0, 65, 58, Gold);
-            Label("Locked", page, "Khu vực chưa mở", 0, 0, 470, 60, 31, White);
-            Label("Requirement", page, $"Hoàn thành màn {firstStage - 1:00} để mở khu vực này.",
-                0, -53, 470, 60, 21, Muted);
+            page.Find("Title").GetComponent<TextMeshProUGUI>().text="Khu vực chưa mở";
+            summary.gameObject.SetActive(false);
+            page.Find("Play").gameObject.SetActive(false);
         }
 
         public void Show(int stageIndex)
         {
-            if (!SaveSystem.IsStageUnlocked(stageIndex)) return;
-            if (selectedStage != null && selectedStage.stageIndex == stageIndex)
-            {
-                ShowSummary();
-                return;
-            }
+            if(!SaveSystem.IsStageUnlocked(stageIndex))return;
             NewPage();
-            selectedStage = Resources.Load<StageConfigSO>($"Stages/StageConfig_{stageIndex:00}");
-            if (selectedStage == null)
-            {
-                Label("Missing", page, $"Không tìm thấy dữ liệu màn {stageIndex:00}.", 0, 0, 460, 70, 23, White);
-                return;
+            selectedStage=Resources.Load<StageConfigSO>($"Stages/StageConfig_{stageIndex:00}");
+            if(selectedStage==null)return;
+            var s=selectedStage;
+            page.Find("Title").GetComponent<TextMeshProUGUI>().text=$"Màn {stageIndex:00}";
+            page.Find("Play").gameObject.SetActive(true);
+            int earned=SaveSystem.GetBestStars(stageIndex),star=0;
+            foreach(Transform child in page)if(child.name=="star")child.GetComponent<Image>().color=star++<earned?Gold:Hex("38505B");
+            summary.Find("Health").GetComponent<TextMeshProUGUI>().text=$"{s.baseHealth} HP";
+            summary.Find("Credits").GetComponent<TextMeshProUGUI>().text=s.startingCredits.ToString();
+            summary.Find("Waves").GetComponent<TextMeshProUGUI>().text=$"{s.waves.Count} đợt";
+            summary.Find("Challenge").GetComponent<TextMeshProUGUI>().text=Challenge(s);
+            summary.Find("Details/MapPreview").GetComponent<Image>().sprite=SpriteAt(mapSprites,s.mapIndex);
+            BindUnits(true,s.allowedTowers.ConvertAll(x=>(int)x),-127);
+            BindUnits(false,s.enemyPreviews.ConvertAll(x=>(int)x.enemyType),-243);
+        }
+
+        private void BindUnits(bool tower,System.Collections.Generic.List<int> ids,float y)
+        {
+            var slots=new System.Collections.Generic.List<Transform>();
+            foreach(Transform child in summary)
+                if(child.name.StartsWith(tower?"Tower":"Enemy"))slots.Add(child);
+            float width=Mathf.Min(78,(466f+5)/Mathf.Max(1,ids.Count)-5);
+            for(int i=0;i<slots.Count;i++){
+                var slot=slots[i];slot.gameObject.SetActive(i<ids.Count);if(i>=ids.Count)continue;
+                int id=ids[i];var rect=(RectTransform)slot;
+                rect.anchoredPosition=new Vector2(-232+width/2+i*(width+5),y);rect.sizeDelta=new Vector2(width,72);
+                var icon=slot.Find("Unit").GetComponent<Image>();icon.sprite=UnitArt(tower,id);
+                SiegeUI.StyleUnit(icon);icon.rectTransform.sizeDelta=Vector2.one*Mathf.Min(width-2,tower?68:ids.Count>=8?46:61);
+                var button=slot.GetComponent<Button>();button.onClick.RemoveAllListeners();
+                button.onClick.AddListener(()=>SiegeBook.Open(bookParent,tower,id));
             }
-            Label("Title", page, $"Màn {stageIndex:00}", -61, 356, 342, 60, 37, White, TextAlignmentOptions.Left)
-                .characterSpacing = -2.7f;
-            int stars = SaveSystem.GetBestStars(stageIndex);
-            for (int i = 0; i < 3; i++)
-                Icon("star", page, 160.5f + i * 30, 357, 27, i < stars ? Gold : Hex("38505B"));
-
-            summary = Rect("Summary", page, 0, 0, 540, 806);
-            DrawSummary(selectedStage);
-            var play = Btn("Play", page, "Bắt đầu", 0, -337, 468, 74, Play, true, 26);
-            play.GetComponentInChildren<TextMeshProUGUI>().rectTransform.anchoredPosition = new Vector2(21.5f, 0);
-            Icon("play", play.transform, -58, 0, 30, Ink);
-        }
-
-        private void DrawSummary(StageConfigSO s)
-        {
-            // The map doubles as the forecast button. Keep its artwork clear until hover.
-            var frame = Box("Details", summary, 1, 214, 466, 210, Hex("526871"), true);
-            frame.sprite = Art("Action");
-            frame.type = Image.Type.Sliced;
-            frame.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            Fill("Border", frame.transform, Hex("526871"));
-            var map = Pic("MapPreview", frame.transform, SpriteAt(mapSprites, s.mapIndex), 0, 0, 462, 206, false);
-            var button = frame.gameObject.AddComponent<Button>();
-            button.targetGraphic = map;
-            button.onClick.AddListener(ShowDetails);
-            var prompt = Card("Hint", frame.transform, 150, -73, 133, 40, Hex("071A22F7"));
-            Icon("info", prompt.transform, -42, 0, 21, Mint);
-            Label("Hint", prompt.transform, "Chi tiết", 14, 0, 90, 34, 18, White);
-            frame.gameObject.AddComponent<ForecastHint>().prompt = prompt.gameObject;
-            prompt.gameObject.SetActive(false);
-
-            Icon("shield", summary, -219, 77, 26, Mint);
-            Label("Health", summary, $"{s.baseHealth} HP", -145, 77, 106, 42, 23, White, TextAlignmentOptions.Left);
-            Icon("coin", summary, -18, 77, 21, Gold);
-            Label("Credits", summary, s.startingCredits.ToString(), 40, 77, 83, 42, 23, Gold, TextAlignmentOptions.Left);
-            Icon("wave", summary, 154, 77, 25, Hex("A0C8E3"));
-            Label("Waves", summary, $"{s.waves.Count} đợt", 196, 77, 76, 42, 23, White, TextAlignmentOptions.Right);
-            Box("Rule", summary, 1, 44, 466, 1, Hex("35535B"));
-            Icon("goal", summary, -221, 16, 22, Gold);
-            Tag(summary, "ĐIỀU KIỆN THẮNG", 16, Gold, 32);
-            Label("Challenge", summary, Challenge(s), 1, -17, 466, 46, 21, White, TextAlignmentOptions.Left, false);
-            Box("Rule", summary, 1, -48, 466, 1, Hex("35535B"));
-            Tag(summary, "THÁP KHẢ DỤNG", -76, Muted);
-            for (int i = 0; i < s.allowedTowers.Count; i++)
-                Unit(true, (int)s.allowedTowers[i], i, s.allowedTowers.Count, -127);
-            Tag(summary, "QUÁI DỰ KIẾN", -192, Muted);
-            for (int i = 0; i < s.enemyPreviews.Count; i++)
-                Unit(false, (int)s.enemyPreviews[i].enemyType, i, s.enemyPreviews.Count, -243);
-        }
-
-        private void Unit(bool tower, int id, int i, int count, float y)
-        {
-            const float gap = 5;
-            float width = Mathf.Min(78, (466 + gap) / count - gap);
-            float x = -232 + width * 0.5f + i * (width + gap);
-            var unit = Frame((tower ? "Tower" : "Enemy") + id, summary, x, y, width, 72,
-                Hex("28454E"), Hex("54717A"), true);
-            var button = unit.gameObject.AddComponent<Button>();
-            button.targetGraphic = unit;
-            button.onClick.AddListener(() => SiegeBook.Open(bookParent, tower, id));
-            float size = Mathf.Min(width - 2, tower ? 68 : count >= 8 ? 46 : 61);
-            Pic("Unit", unit.transform, UnitArt(tower, id), 0, 0, size, size);
         }
 
         private Sprite UnitArt(bool tower, int id)
@@ -218,13 +174,5 @@ namespace AnutoTD.UI
         }
     }
 
-    internal sealed class ForecastHint : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
-    {
-        internal GameObject prompt;
-        public void OnPointerEnter(PointerEventData data) => prompt.SetActive(true);
-        public void OnPointerExit(PointerEventData data) => prompt.SetActive(false);
-        public void OnSelect(BaseEventData data) => prompt.SetActive(true);
-        public void OnDeselect(BaseEventData data) => prompt.SetActive(false);
-        private void OnDisable() { if (prompt != null) prompt.SetActive(false); }
-    }
+
 }

@@ -5,8 +5,8 @@ namespace AnutoTD.UI
 {
     public sealed class SiegeGradient : BaseMeshEffect
     {
-        private Color start, end;
-        private bool vertical;
+        [SerializeField] private Color start, end;
+        [SerializeField] private bool vertical;
 
         public void Set(Color from, Color to, bool topDown = false)
         {

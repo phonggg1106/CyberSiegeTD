@@ -38,14 +38,15 @@ namespace AnutoTD.UI
 
         private Vector3[] starOriginalScales;
         private Coroutine starAnimationCoroutine;
-        private Button levelSelectButton;
+        [SerializeField] private Button levelSelectButton;
 
         private void Awake()
         {
+            SiegeUI.BindFonts(this);
             // Đảm bảo game chạy bình thường khi Scene được mở.
             Time.timeScale = 1f;
 
-            BuildResultLayout();
+            starShape = starImages[0].sprite;
 
             // Lưu kích thước ban đầu của từng ngôi sao.
             starOriginalScales = new Vector3[starImages.Length];
@@ -186,7 +187,7 @@ namespace AnutoTD.UI
 
         private void OpenPopup(bool won)
         {
-            resultOverlay.transform.SetAsLastSibling();
+            transform.SetAsLastSibling();
             resultOverlay.SetActive(true);
             LayoutResultButtons(won);
 

@@ -10,19 +10,14 @@ namespace AnutoTD.UI
 {
     public class GameplayHUD : MonoBehaviour
     {
-        // Keep the serialized SampleScene references intact. The fitted HUD replaces
-        // the old labels and the two-sprite health bar only while the scene is running.
         [SerializeField] private TextMeshProUGUI healthText;
         [SerializeField] private TextMeshProUGUI creditsText;
         [SerializeField] private TextMeshProUGUI waveText;
-        [SerializeField] private Sprite healthFrameSprite;
-        [SerializeField] private Sprite healthFillSprite;
-
-        private readonly RectTransform[] healthSegments = new RectTransform[10];
-        private TextMeshProUGUI objectiveTitle, objectiveText, progressHint, waveStatus, eventText, launchText, countText, speedText;
-        private Image objectiveIcon;
-        private RectTransform eventCard, countGroup, progress;
-        private Button launchButton;
+        [SerializeField] private RectTransform[] healthSegments = new RectTransform[10];
+        [SerializeField] private TextMeshProUGUI objectiveTitle, objectiveText, progressHint, waveStatus, eventText, launchText, countText, speedText;
+        [SerializeField] private Image objectiveIcon;
+        [SerializeField] private RectTransform eventCard, countGroup, progress;
+        [SerializeField] private Button launchButton;
         private int challengeRevision = -1, eventRevision = -1;
         private int waveEnemies, remaining;
         private float noticeUntil;
@@ -50,82 +45,30 @@ namespace AnutoTD.UI
 
         private void Start()
         {
-            Transform oldStrip = transform.Find("Top_HUD");
-            if (oldStrip != null) oldStrip.gameObject.SetActive(false);
-            if (healthText != null) healthText.gameObject.SetActive(false);
-            if (creditsText != null) creditsText.gameObject.SetActive(false);
-            if (waveText != null) waveText.gameObject.SetActive(false);
-
-            RectTransform hud = SiegeUI.Fit("BattleHUD", transform);
-            hud.SetAsFirstSibling();
+            SiegeUI.BindFonts(this);
+            var hud = (RectTransform)transform;
             SiegeUI.FitBattleCamera(hud);
-            SettingsUI settings = SettingsUI.Create(transform);
+            var settings = SettingsUI.Create(transform.parent);
             settings.SetEntryButtonVisible(false);
-            WaveUpgradeUI.Create(transform);
-
-            BuildHeader(hud, settings);
-            BuildDock(hud);
-            hud.gameObject.AddComponent<SupportAbilityController>();
-            hud.gameObject.AddComponent<BossEncounterUI>();
+            WaveUpgradeUI.Create(transform.parent);
+            var stage = StageManager.Instance != null ? StageManager.Instance.CurrentStage : null;
+            var bar = transform.Find("Status");
+            bar.Find("Zone").GetComponent<TextMeshProUGUI>().text = stage != null ? SiegeUI.Region(stage.mapIndex) : "THỬ NGHIỆM";
+            bar.Find("Stage").GetComponent<TextMeshProUGUI>().text = stage != null ? $"Màn {stage.stageIndex:00}" : "Phòng thủ";
+            objectiveText.text = StageBriefingUI.Challenge(stage);
+            bar.Find("Speed").GetComponent<Button>().onClick.AddListener(ToggleSpeed);
+            bar.Find("Pause").GetComponent<Button>().onClick.AddListener(settings.Open);
+            launchButton.onClick.AddListener(Launch);
+            var cards = GetComponentsInChildren<TowerCardUI>(true);
+            System.Array.Sort(cards, (a, b) => System.Nullable.Compare(a.Data?.towerType, b.Data?.towerType));
+            foreach (var card in cards) BindCard(card);
+            SiegeBuildInput.Attach(hud, cards);
+            gameObject.AddComponent<BossEncounterUI>();
 
             if (BaseHealth.Instance != null)
                 UpdateHealthDisplay(BaseHealth.Instance.CurrentHealth, BaseHealth.Instance.MaxHealth);
             if (EconomyManager.Instance != null)
                 UpdateCreditsDisplay(EconomyManager.Instance.CurrentCredits);
-        }
-
-        private void BuildHeader(RectTransform hud, SettingsUI settings)
-        {
-            StageConfigSO stage = StageManager.Instance != null ? StageManager.Instance.CurrentStage : null;
-            SiegeUI.Gradient("TopShade", hud, 0, 356, 1600, 18, SiegeUI.Hex("00000060"), Color.clear, true);
-            RectTransform bar = SiegeUI.Box("Status", hud, 0, 407.5f, 1600, 85, SiegeUI.Hex("0c242d"), true).rectTransform;
-            SiegeUI.Box("Rim", bar, 0, -41.5f, 1600, 2, SiegeUI.Hex("59737b"));
-            SiegeUI.Box("Accent", bar, -768, 0, 5, 51, SiegeUI.Gold);
-            SiegeUI.Label("Zone", bar, stage != null ? SiegeUI.Region(stage.mapIndex) : "THỬ NGHIỆM",
-                -677, 16, 156, 22, 16, SiegeUI.Gold, TextAlignmentOptions.Left).characterSpacing = 5;
-            SiegeUI.Label("Stage", bar, stage != null ? $"Màn {stage.stageIndex:00}" : "Phòng thủ",
-                -677, -11, 156, 34, 26, SiegeUI.White, TextAlignmentOptions.Left);
-            foreach (float x in new float[] { -571, -312, -108, 172 })
-                SiegeUI.Box("Divider", bar, x, 0, 1, 52, SiegeUI.Hex("41606a"));
-
-            SiegeUI.Icon("shield", bar, -518, 1, 41, SiegeUI.Mint);
-            healthText = SiegeUI.Label("Health", bar, "", -408, 8, 148, 34, 25,
-                SiegeUI.White, TextAlignmentOptions.Left);
-            for (int i = 0; i < healthSegments.Length; i++)
-            {
-                Image track = SiegeUI.Box("Segment", bar, -476 + 12.5f * i, -17, 10.5f, 11, SiegeUI.Hex("344b54"));
-                healthSegments[i] = SiegeUI.Fill("HP", track.transform, SiegeUI.Hex("6be3bb")).rectTransform;
-            }
-            SiegeUI.Icon("coin", bar, -261, 1, 35, SiegeUI.Gold);
-            creditsText = SiegeUI.Label("Credits", bar, "", -181, 1, 106, 45, 31,
-                SiegeUI.Gold, TextAlignmentOptions.Left);
-            SiegeUI.Icon("wave", bar, -59, 1, 34, SiegeUI.Hex("82c7da"));
-            waveText = SiegeUI.Label("Wave", bar, "", 71, 11, 198, 35, 25, SiegeUI.White, TextAlignmentOptions.Left);
-            waveStatus = SiegeUI.Label("WaveStatus", bar, "", 71, -16, 198, 24, 17,
-                SiegeUI.Hex("a9dbe6"), TextAlignmentOptions.Left, weight: 600);
-
-            objectiveIcon = SiegeUI.Icon("goal", bar, 213, 1, 29, SiegeUI.Gold);
-            objectiveTitle = SiegeUI.Label("ObjectiveStatus", bar, "ĐIỀU KIỆN THẮNG", 422, 16, 360, 24, 15,
-                SiegeUI.Gold, TextAlignmentOptions.Left);
-            objectiveTitle.characterSpacing = 4;
-            objectiveText = SiegeUI.Label("Objective", bar, StageBriefingUI.Challenge(stage), 422, -12, 360, 33, 20,
-                SiegeUI.White, TextAlignmentOptions.Left, weight: 600);
-            progressHint = SiegeUI.Label("ChallengeProgress", bar, "", 422, 16, 360, 24, 16,
-                SiegeUI.Gold, TextAlignmentOptions.Left);
-            progressHint.gameObject.SetActive(false);
-            Button speed = SiegeUI.Btn("Speed", bar, "", 667.5f, 1, 69, 55, ToggleSpeed, size: 25);
-            speed.navigation = new Navigation { mode = Navigation.Mode.None };
-            speedText = speed.GetComponentInChildren<TextMeshProUGUI>();
-            speedText.text = "1×";
-            Button pause = SiegeUI.Btn("Pause", bar, "", 743.5f, 1, 55, 55, settings.Open);
-            pause.navigation = new Navigation { mode = Navigation.Mode.None };
-            SiegeUI.Icon("pause", pause.transform, 0, 0, 27, SiegeUI.White);
-
-            // Keep the detailed, potentially multiline event list available on hover.
-            // Newly started events also show automatically, including on touch devices.
-            eventCard = SiegeUI.Card("WaveEvents", hud, -537, 320, 486, 70, SiegeUI.Hex("0c242df5")).rectTransform;
-            eventText = SiegeUI.Label("Details", eventCard, "", 0, 0, 464, 58, 17, SiegeUI.White);
-            eventCard.gameObject.SetActive(false);
         }
 
         private void ToggleSpeed()
@@ -138,96 +81,29 @@ namespace AnutoTD.UI
             speedText.color = fast ? SiegeUI.Gold : SiegeUI.White;
         }
 
-        private void BuildDock(RectTransform hud)
+        private static void BindCard(TowerCardUI card)
         {
-            SiegeUI.Gradient("DockShade", hud, 0, -305, 1600, 18, Color.clear, SiegeUI.Hex("00000060"), true);
-            RectTransform dock = SiegeUI.Box("Dock", hud, 0, -382, 1600, 136, SiegeUI.Hex("0c242d"), true).rectTransform;
-            SiegeUI.Box("Rim", dock, 0, 67, 1600, 2, SiegeUI.Hex("628088"));
-            SiegeUI.Box("Divider", dock, 65.5f, 0, 1, 104, SiegeUI.Hex("446069"));
-            SiegeUI.Box("Divider", dock, 482.5f, 0, 1, 104, SiegeUI.Hex("446069"));
-            RectTransform tray = transform.Find("Tower_Tray") as RectTransform;
-            if (tray != null)
-            {
-                // Preserve each TowerCardUI, its drag handlers, ScriptableObject and prefab.
-                foreach (LayoutGroup layout in tray.GetComponents<LayoutGroup>()) layout.enabled = false;
-                tray.SetParent(dock, false);
-                tray.anchorMin = tray.anchorMax = tray.pivot = new Vector2(0.5f, 0.5f);
-                tray.localScale = Vector3.one;
-                tray.anchoredPosition = new Vector2(-369, 0);
-                tray.sizeDelta = new Vector2(812, 104);
-                TowerCardUI[] cards = tray.GetComponentsInChildren<TowerCardUI>(true);
-                System.Array.Sort(cards, (a, b) => System.Nullable.Compare(a.Data?.towerType, b.Data?.towerType));
-                for (int i = 0; i < cards.Length; i++) StyleTower(cards[i], i);
-                SiegeBuildInput.Attach(hud, cards);
-            }
-            launchButton = SiegeUI.Btn("Launch", dock, "", 643, 0, 264, 101, Launch, true);
-            launchButton.navigation = new Navigation { mode = Navigation.Mode.None };
-            SiegeUI.Icon("play", launchButton.transform, -95, 0, 30, SiegeUI.Ink);
-            launchText = SiegeUI.Label("Call", launchButton.transform, "", -22, 0, 121, 38, 24, SiegeUI.Ink);
-            SiegeUI.Frame("KeyCap", launchButton.transform, 80, -1, 63, 27, SiegeUI.Hex("ffce60"), SiegeUI.Hex("926f2b"));
-            SiegeUI.Label("Shortcut", launchButton.transform, "Space", 80, -1, 60, 24, 15, SiegeUI.Hex("493c1f"), weight: 700);
-            countGroup = SiegeUI.Rect("Remaining", dock, 644, 0, 242, 56);
-            SiegeUI.Icon("enemy", countGroup, -103, 11, 27, SiegeUI.Red);
-            SiegeUI.Label("Caption", countGroup, "Còn lại", -41, 9, 81, 28, 19,
-                SiegeUI.Hex("ffcfac"), TextAlignmentOptions.Left, weight: 700);
-            countText = SiegeUI.Label("Count", countGroup, "", 60, 9, 111, 30, 22,
-                SiegeUI.Hex("fff2da"), TextAlignmentOptions.Right);
-            Image track = SiegeUI.Box("Track", countGroup, 0, -20, 232, 10, SiegeUI.Hex("344b54"));
-            progress = SiegeUI.Fill("Cleared", track.transform, SiegeUI.Hex("ffb944")).rectTransform;
-            countGroup.gameObject.SetActive(false);
-        }
-
-        private static void StyleTower(TowerCardUI card, int index)
-        {
-            RectTransform slot = (RectTransform)card.transform;
-            slot.localScale = Vector3.one;
-            slot.anchorMin = slot.anchorMax = slot.pivot = new Vector2(0.5f, 0.5f);
-            slot.anchoredPosition = new Vector2(-309 + index * 206, 0);
-            slot.sizeDelta = new Vector2(194, 104);
-            TowerDataSO data = card.Data;
+            var data = card.Data;
             if (data == null) return;
+            var slot = card.transform;
             bool allowed = StageManager.Instance == null || StageManager.Instance.IsTowerAllowed(data.towerType);
-            Image frame = card.GetComponent<Image>();
-            frame.sprite = SiegeUI.Art("TowerSlot");
-            frame.type = Image.Type.Sliced;
-            frame.preserveAspect = false;
-            frame.color = allowed ? Color.white : SiegeUI.Hex("adafb0");
-            frame.raycastTarget = true;
-            Shadow underside = slot.gameObject.AddComponent<Shadow>();
-            underside.effectColor = SiegeUI.Hex("071a20");
-            underside.effectDistance = new Vector2(0, -4);
-            Sprite icon = SiegeUI.Art("Tower" + (int)data.towerType);
-            Image portrait = SiegeUI.Pic("Tower", slot, icon != null ? icon : data.gunSprite, -40, 0, 83, 83);
-            if (!allowed)
-            {
-                // The stage lock is distinct from a temporary shortage of credits.
-                var shader = Resources.Load<Shader>("Siege/LockedPortrait");
-                if (shader != null)
-                {
-                    if (lockedPortrait == null) lockedPortrait = new Material(shader);
-                    portrait.material = lockedPortrait;
-                }
-            }
-            AddShortcut(slot, (index + 1).ToString(), 194);
-            string name = data.towerType == TowerType.GlueGun ? "Glue" : data.towerName;
-            SiegeUI.Label("Name", slot, name, 47, 16, 80, 31, 22, SiegeUI.White, TextAlignmentOptions.Left);
-            if (allowed)
-            {
-                SiegeUI.Icon("coin", slot, 18, -17, 21, SiegeUI.Gold);
-                SiegeUI.Label("Price", slot, data.cost.ToString(), 61, -17, 55, 30, 21,
-                    SiegeUI.Gold, TextAlignmentOptions.Left);
-            }
-            else SiegeUI.Icon("lock", slot, 18, -17, 21, SiegeUI.Muted);
+            var portrait = slot.Find("Tower").GetComponent<Image>();
+            portrait.sprite = data.gunSprite;
+            SiegeUI.StyleUnit(portrait);
+            slot.Find("Price").GetComponent<TextMeshProUGUI>().text = data.cost.ToString();
+            slot.Find("Name").GetComponent<TextMeshProUGUI>().text = data.towerType == TowerType.GlueGun ? "Glue" : data.towerName;
+            slot.Find("Price").gameObject.SetActive(allowed);
+            slot.Find("coin").gameObject.SetActive(allowed);
+            slot.Find("lock").gameObject.SetActive(!allowed);
+            if (allowed) return;
+            card.GetComponent<Image>().color = SiegeUI.Hex("adafb0");
+            var shader = Resources.Load<Shader>("Siege/LockedPortrait");
+            if (shader == null) return;
+            if (lockedPortrait == null) lockedPortrait = new Material(shader);
+            portrait.material = lockedPortrait;
         }
 
         private static Material lockedPortrait;
-
-        internal static void AddShortcut(Transform slot, string key, float width)
-        {
-            float left = -width / 2 + 17;
-            SiegeUI.Frame("KeyCap", slot, left, 35, 24, 24, SiegeUI.Hex("0b222c"), SiegeUI.Hex("49646d"));
-            SiegeUI.Label("Key", slot, key, left, 35, 21, 21, 15, SiegeUI.Hex("c0d5d5"), weight: 700);
-        }
 
         private static void Launch()
         {
