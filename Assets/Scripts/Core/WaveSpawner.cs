@@ -36,6 +36,7 @@ namespace AnutoTD.Core
         public float RangeMultiplier => activeWaves.Exists(w => w.eventType == WaveEventType.Fog) ? 0.8f : 1f;
 
         public int CurrentWaveIndex => currentWaveIndex;
+        public bool IsSpawning => isSpawning;
         public int TotalWaves => waveList.Count;
         public bool CanRelocateTowers => !isSpawning && enemiesAliveCount == 0 &&
             activeWaves.Count == 0 && currentWaveIndex < waveList.Count;

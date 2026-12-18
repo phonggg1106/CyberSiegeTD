@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 211bf6f66dcd57ffbbf288d91b6e6aa3, type: 3}
+  m_Name: Catalogue
+  m_EditorClassIdentifier: Assembly-CSharp::AnutoTD.UI.SiegeCatalogue
+  towers:
+  - {fileID: 11400000, guid: 5b7e1401c8d0f814ba4097eb658533db, type: 2}
+  - {fileID: 11400000, guid: 6061f6fbcfba14442bccaf66140fd803, type: 2}
+  - {fileID: 11400000, guid: 1833e32dd0708f7438a9821946450a6d, type: 2}
+  - {fileID: 11400000, guid: 2dc1ab637590f444f91cb1532d61c49a, type: 2}
+  - {fileID: 11400000, guid: 4eddef054ff575042a6ce0714d2fdeb8, type: 2}
+  - {fileID: 11400000, guid: f1036a5c128089e4c9b19e36a2a96188, type: 2}
+  - {fileID: 11400000, guid: 15eeb7b4bde29fd4b95cd7c59e46a8bc, type: 2}
+  - {fileID: 11400000, guid: 3897ae5162f9ee14ca61321aa06ff786, type: 2}
+  - {fileID: 11400000, guid: 3676bda7df561294a8e3608a9afc7795, type: 2}
+  - {fileID: 11400000, guid: 932493efc14adeb458e36ea7f6a5d645, type: 2}
+  - {fileID: 11400000, guid: 7b88b86c54b1be446b62ffe16018b69a, type: 2}
+  - {fileID: 11400000, guid: 0e80d9fc14f681f4e9f6c1a6a1ff33c9, type: 2}
+  enemies:
+  - {fileID: 11400000, guid: ac118acef4604e7489b51482d37d2009, type: 2}
+  - {fileID: 11400000, guid: f86f5c0a3df777b4eb023ac8e9e1fe59, type: 2}
+  - {fileID: 11400000, guid: fe6b29e56b44d974daae511a952f574d, type: 2}
+  - {fileID: 11400000, guid: 3a9d476a3839726488232078dc039c67, type: 2}
+  - {fileID: 11400000, guid: 41cd029bc3a6dcb49bde0a74a725116e, type: 2}
+  - {fileID: 11400000, guid: b9146f912706a4d4a92a560330deeb04, type: 2}
+  - {fileID: 11400000, guid: 79bac6440115e344a9b2b3e2fc4a4e5a, type: 2}
+  - {fileID: 11400000, guid: b0b191a6c3fac5c4f8bb67957e2b049e, type: 2}
+  - {fileID: 11400000, guid: 3eeafff868edf264db8f52eb6be479db, type: 2}
+  iconKeys:
+  - play
+  - pause
+  - flag
+  - map
+  - book
+  - gear
+  - sound
+  - mute
+  - full
+  - close
+  - back
+  - arrow
+  - next
+  - prev
+  - ff
+  - star
+  - tower
+  - enemy
+  - wave
+  - coin
+  - shield
+  - goal
+  - check
+  - lock
+  - plus
+  - move
+  - reset
+  - info
+  - home
+  - bolt
+  - target
+  - music

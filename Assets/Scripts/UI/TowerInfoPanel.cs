@@ -1,11 +1,14 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using AnutoTD.Core;
 using AnutoTD.Data;
 using AnutoTD.Towers;
+using static AnutoTD.UI.SiegeUI;
 
 namespace AnutoTD.UI
 {
@@ -20,126 +23,98 @@ namespace AnutoTD.UI
         [SerializeField] private TextMeshProUGUI sellButtonText;
 
         private TowerController selectedTower;
+        private RectTransform rangeLayer, rangeDisc;
+        private static TowerInfoPanel viewing;
+        internal static bool IsInspecting => viewing != null && viewing.panelRoot.activeInHierarchy;
+        internal static bool IsSelected(GameObject tower) => IsInspecting && viewing.selectedTower != null &&
+            viewing.selectedTower.gameObject == tower;
         private TextMeshProUGUI levelText;
         private TextMeshProUGUI upgradeButtonText;
         private Image towerIcon;
         private Button enhanceButton;
         private Button upgradeButton;
         private Button moveButton;
+        private TextMeshProUGUI moveLabel;
+        private TextMeshProUGUI moveReason;
         private RectTransform moveHint;
         private int openedFrame;
 
-        private static readonly Color Cyan = new Color(0.35f, 0.82f, 0.96f);
+        private RectTransform layout;
+        private RectTransform header, actions;
+        private readonly TextMeshProUGUI[] statValues = new TextMeshProUGUI[3];
+        private readonly List<RaycastResult> pointerHits = new List<RaycastResult>();
+        private float shownRange;
 
         private void Awake()
         {
-            BuildPanel();
+            // Keep serialized scene references intact. Only the runtime view is replaced.
             if (panelRoot != null) panelRoot.SetActive(false);
-        }
+            layout = Fit("TowerControls", transform);
+            rangeLayer = Rect("RangeClip", layout, 0, 25.5f, 1600, 679);
+            rangeLayer.gameObject.AddComponent<RectMask2D>();
+            rangeDisc = Pic("Radius", rangeLayer, Art("Radius"), 0, 0, 1, 1, false).rectTransform;
+            rangeLayer.gameObject.SetActive(false);
+            RectTransform panel = Frame("Inspector", layout, 0, 25.5f, 427, 506,
+                Hex("0E2832FA"), Hex("769194"), true).rectTransform;
+            panelRoot = panel.gameObject;
+            header = Rect("Header", panel, 0, 0, 427, 506);
+            actions = Rect("Actions", panel, 0, 0, 427, 506);
+            towerIcon = Pic("TowerIcon", header, null, -149.5f, 189, 78, 78);
+            levelText = Label("TowerLevel", header, "", 11, 206, 211, 26, 16, Gold, TextAlignmentOptions.Left);
+            levelText.characterSpacing = 5;
+            titleText = Label("TowerTitle", header, "", 23, 177, 235, 37, 25, White, TextAlignmentOptions.Left);
+            Button close = Btn("Close", header, "", 167.5f, 189, 42, 42, ClosePanel);
+            Icon("close", close.transform, 0, 0, 21, White);
 
-        private TextMeshProUGUI[] statValues;
-
-        private void BuildPanel()
-        {
-            if (panelRoot == null) return;
-            RectTransform panel = panelRoot.GetComponent<RectTransform>();
-            if (panel == null) return;
-            foreach (Transform child in panel) child.gameObject.SetActive(false);
-            foreach (LayoutGroup layout in panel.GetComponents<LayoutGroup>()) layout.enabled = false;
-            panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.5f);
-            panel.pivot = new Vector2(0.5f, 0.5f);
-            panel.sizeDelta = new Vector2(380f, 548f);
-            Image background = panel.GetComponent<Image>();
-            if (background == null) background = panel.gameObject.AddComponent<Image>();
-            MenuUIFactory.StyleHudFrame(background);
-            background.raycastTarget = true;
-            Outline outline = panel.GetComponent<Outline>();
-            if (outline != null) outline.enabled = false;
-            Shadow shadow = panel.GetComponent<Shadow>();
-            if (shadow != null) shadow.enabled = false;
-
-            RectTransform portrait = MenuUIFactory.Rect("Portrait", panel,
-                new Vector2(76f, 76f), new Vector2(-132f, 208f));
-            MenuUIFactory.StyleHudFrame(MenuUIFactory.Image(portrait, null, Color.white));
-            RectTransform icon = MenuUIFactory.Rect("TowerIcon", portrait, new Vector2(62f, 62f), Vector2.zero);
-            towerIcon = MenuUIFactory.Image(icon, null, Color.white);
-            titleText = PanelText("TowerTitle", panel, "", new Vector2(208f, 46f), new Vector2(21f, 224f), 25);
-            titleText.alignment = TextAlignmentOptions.MidlineLeft;
-            titleText.fontStyle = FontStyles.Bold;
-            levelText = PanelText("TowerLevel", panel, "", new Vector2(208f, 26f), new Vector2(21f, 188f), 17);
-            levelText.alignment = TextAlignmentOptions.MidlineLeft;
-            levelText.color = Cyan;
-            Button close = MenuUIFactory.Button("Close", panel, null, "×",
-                new Vector2(28f, 28f), new Vector2(163f, 245f), ClosePanel);
-            close.GetComponent<Image>().color = new Color(0.17f, 0.23f, 0.3f);
-            close.GetComponentInChildren<TextMeshProUGUI>().font = MenuUIFactory.HudFont;
-
-            string[] names = { "SÁT THƯƠNG", "TẦM BẮN", "TỐC BẮN" };
-            statValues = new TextMeshProUGUI[3];
+            Box("TopLine", header, 0, 134, 377, 1, Line);
+            string[] names = { "Sát thương", "Tầm bắn", "Tốc độ" };
+            float[] positions = { -117, 14, 131 };
             for (int i = 0; i < names.Length; i++)
             {
-                RectTransform row = MenuUIFactory.Rect("Stat_" + i, panel,
-                    new Vector2(328f, 34f), new Vector2(0f, 120f - i * 38f));
-                MenuUIFactory.Image(row, null, new Color(0.08f, 0.15f, 0.23f, 0.95f));
-                TextMeshProUGUI caption = PanelText("Name", row, names[i], new Vector2(210f, 28f), new Vector2(-48f, 0f), 16);
-                caption.alignment = TextAlignmentOptions.MidlineLeft;
-                caption.color = new Color(0.6f, 0.72f, 0.82f);
-                statValues[i] = PanelText("Value", row, "", new Vector2(90f, 28f), new Vector2(110f, 0f), 23);
-                statValues[i].alignment = TextAlignmentOptions.MidlineRight;
-                statValues[i].fontStyle = FontStyles.Bold;
+                float x = positions[i];
+                Label("StatName", header, names[i], x, 106, 122, 26, 17, Muted, bold: false);
+                statValues[i] = Label("StatValue", header, "", x, 77, 110, 34, 24, White);
             }
-            ActionButton("Strategy", panel, -10f, 34f, new Color(0.68f, 0.82f, 0.94f), OnClickCycleStrategy, out strategyButtonText);
-            enhanceButton = ActionButton("Enhance", panel, -58f, 50f, Cyan, OnClickEnhance, out enhanceButtonText);
-            upgradeButton = ActionButton("Upgrade", panel, -119f, 58f,
-                new Color(0.55f, 1f, 0.8f), OnClickUpgrade, out upgradeButtonText);
-            moveButton = ActionButton("Move", panel, -180f, 46f,
-                new Color(1f, 0.84f, 0.45f), OnClickMove, out TextMeshProUGUI moveText);
-            moveText.text = "DI CHUYỂN\n<size=14>Chỉ khi hết wave và sạch quái</size>";
-            ActionButton("Sell", panel, -232f, 38f, new Color(1f, 0.6f, 0.55f), OnClickSell, out sellButtonText);
+            Box("BottomLine", header, 0, 46, 377, 1, Line);
+            Button strategy = Btn("Strategy", header, "", 0, 15, 377, 61, OnClickCycleStrategy);
+            strategy.image.color = Color.clear;
+            Icon("target", strategy.transform, -176.5f, 0, 24, Muted);
+            Label("Caption", strategy.transform, "Mục tiêu", -91.5f, 0, 120, 34, 19, Muted, TextAlignmentOptions.Left, false);
+            strategyButtonText = Label("StrategyName", strategy.transform, "", 82.5f, 0, 150, 34, 19, White, TextAlignmentOptions.Right);
+            Icon("next", strategy.transform, 179.5f, 0, 18, Muted);
 
-            moveHint = MenuUIFactory.Rect("RelocationHint", panel.parent, new Vector2(800f, 54f), new Vector2(0f, -184f));
-            moveHint.anchorMin = moveHint.anchorMax = new Vector2(0.5f, 1f);
-            moveHint.pivot = new Vector2(0.5f, 1f);
-            MenuUIFactory.StyleHudFrame(MenuUIFactory.Image(moveHint, null, Color.white));
-            PanelText("Instruction", moveHint, "CHỌN BỆ TRỐNG ĐỂ DI CHUYỂN THÁP",
-                new Vector2(630f, 42f), new Vector2(-64f, 0f), 19);
-            Button cancel = MenuUIFactory.Button("Cancel", moveHint, null, "HỦY",
-                new Vector2(106f, 36f), new Vector2(326f, 0f), CancelMove);
-            cancel.GetComponent<Image>().color = new Color(0.22f, 0.32f, 0.4f);
-            cancel.GetComponentInChildren<TextMeshProUGUI>().font = MenuUIFactory.HudFont;
+            upgradeButton = PriceButton(actions, "Upgrade", "Nâng cấp", "wave", -57.5f, OnClickUpgrade, true,
+                out upgradeButtonText);
+            enhanceButton = PriceButton(actions, "Enhance", "Cường hóa", "bolt", -130.5f, OnClickEnhance, false,
+                out enhanceButtonText);
+
+            moveButton = Btn("Move", actions, "", -97, -200.5f, 183, 55, OnClickMove);
+            Icon("move", moveButton.transform, -51, 0, 20, White);
+            moveLabel = Label("Caption", moveButton.transform, "Di chuyển", 14, 0, 118, 29, 19, White);
+            moveReason = Label("Reason", moveButton.transform, "", 14, -12, 127, 21, 15, Muted, bold: false);
+            Button sell = Btn("Sell", actions, "", 97, -200.5f, 183, 55, OnClickSell);
+            Label("Caption", sell.transform, "Bán", -35, 0, 46, 34, 19, White);
+            Icon("coin", sell.transform, 2, 0, 20, Gold);
+            sellButtonText = Label("Price", sell.transform, "", 48, 0, 60, 34, 19, Gold, TextAlignmentOptions.Left);
+            panelRoot.SetActive(false);
+
+            moveHint = Card("RelocationHint", layout, 444, 407, 534, 60, Panel, true).rectTransform;
+            Icon("move", moveHint, -244, 0, 24, Gold);
+            Label("Instruction", moveHint, "Chọn bệ trống để di chuyển tháp", -40, 0, 356, 38, 20, White);
+            Btn("Cancel", moveHint, "Hủy", 207, 0, 100, 36, CancelMove, size: 18);
             moveHint.gameObject.SetActive(false);
         }
 
-        private static TextMeshProUGUI PanelText(string name, Transform parent, string value,
-            Vector2 size, Vector2 position, int fontSize)
+        private static Button PriceButton(Transform panel, string name, string title, string icon, float y,
+            UnityAction action, bool primary, out TextMeshProUGUI amount)
         {
-            TextMeshProUGUI text = MenuUIFactory.Text(name, parent, value, size, position, fontSize);
-            text.font = MenuUIFactory.HudFont;
-            text.enableAutoSizing = true;
-            text.fontSizeMin = fontSize - 3;
-            text.fontSizeMax = fontSize;
-            return text;
-        }
-
-        private static Button ActionButton(string name, RectTransform parent, float y, float height,
-            Color color, UnityAction action, out TextMeshProUGUI label)
-        {
-            Button button = MenuUIFactory.Button(name, parent, null, "",
-                new Vector2(328f, height), new Vector2(0f, y), action);
-            MenuUIFactory.StyleHudFrame(button.GetComponent<Image>());
-            ColorBlock colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(0.7f, 0.92f, 1f);
-            colors.pressedColor = new Color(0.45f, 0.7f, 0.85f);
-            colors.disabledColor = new Color(0.4f, 0.45f, 0.5f, 0.8f);
-            button.colors = colors;
-            label = button.GetComponentInChildren<TextMeshProUGUI>();
-            label.font = MenuUIFactory.HudFont;
-            label.color = color;
-            label.fontSize = 19;
-            label.enableAutoSizing = true;
-            label.fontSizeMin = 16;
-            label.fontSizeMax = 19;
+            Button button = Btn(name, panel, "", 0, y, 377, 63, action, primary);
+            Color color = primary ? Ink : White;
+            Color price = primary ? Ink : Gold;
+            Icon(icon, button.transform, -157, 0, 24, color);
+            Label("Caption", button.transform, title, -31, 0, 202, 34, 21, color, TextAlignmentOptions.Left);
+            Icon("coin", button.transform, 115, 0, 21, price);
+            amount = Label("Price", button.transform, "", 165, 0, 67, 32, 21, price, TextAlignmentOptions.Left);
             return button;
         }
 
@@ -162,40 +137,86 @@ namespace AnutoTD.UI
             if (selectedTower != null) UpdateUI();
         }
 
-        public void OpenPanel(TowerController tower)
+        private static bool ModalOpen()
         {
-            if (selectedTower != null && selectedTower != tower)
-                selectedTower.ShowRangeCircle(false);
-            selectedTower = tower;
-            openedFrame = Time.frameCount;
-            if (panelRoot != null)
-            {
-                panelRoot.transform.SetAsLastSibling();
-                panelRoot.SetActive(true);
-            }
-            UpdateUI();
-            PositionBesideTower();
+            if (SupportAbilityController.IsAiming || SupportAbilityController.CancelledAtFrame == Time.frameCount ||
+                SettingsUI.IsOpen || (RunUpgradeManager.Instance != null && RunUpgradeManager.Instance.IsChoosing))
+                return true;
+            GameManager game = GameManager.Instance;
+            return game != null && (game.CurrentState == GameState.Won || game.CurrentState == GameState.Lost);
         }
 
-        private void LateUpdate()
+        private static bool PointerPressed(out Vector2 pointer)
         {
-            if (moveHint != null)
-                moveHint.gameObject.SetActive(TowerPlacementManager.Instance != null && TowerPlacementManager.Instance.IsRelocating);
-            if (panelRoot == null || !panelRoot.activeSelf) return;
-            if (selectedTower == null) { ClosePanel(); return; }
-            PositionBesideTower();
-            moveButton.interactable = selectedTower.Plateau != null && !selectedTower.IsDisabled &&
-                TowerPlacementManager.Instance != null && TowerPlacementManager.Instance.CanRelocate;
-            if (Time.frameCount == openedFrame) return;
-
-            Vector2 pointer;
             if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
                 pointer = Touchscreen.current.primaryTouch.position.ReadValue();
             else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
                 pointer = Mouse.current.position.ReadValue();
-            else return;
+            else
+            {
+                pointer = default;
+                return false;
+            }
+            return true;
+        }
 
-            Canvas canvas = panelRoot.GetComponentInParent<Canvas>();
+        private bool PressOnUI()
+        {
+            EventSystem events = EventSystem.current;
+            if (events == null || !PointerPressed(out Vector2 pointer)) return false;
+            events.RaycastAll(new PointerEventData(events) { position = pointer }, pointerHits);
+            foreach (RaycastResult hit in pointerHits)
+                if (hit.module is GraphicRaycaster) return true;
+            return false;
+        }
+
+        public void OpenPanel(TowerController tower)
+        {
+            if (tower == null) return;
+            // OnMouseDown is sent to colliders even when a UI button covers the tower.
+            // The tower has already shown its ring by the time this event is received.
+            if (ModalOpen() || (tower != selectedTower && PressOnUI()))
+            {
+                if (tower != selectedTower) tower.ShowRangeCircle(false);
+                return;
+            }
+            if (selectedTower != null && selectedTower != tower)
+                selectedTower.ShowRangeCircle(false);
+            selectedTower = tower;
+            viewing = this;
+            openedFrame = Time.frameCount;
+            layout.SetAsLastSibling();
+            panelRoot.SetActive(true);
+            float screenX = Camera.main != null
+                ? Camera.main.WorldToViewportPoint(tower.transform.position).x : 0f;
+            ((RectTransform)panelRoot.transform).anchoredPosition =
+                new Vector2(screenX > 0.5f ? -555.5f : 555.5f, 25.5f);
+            UpdateUI();
+        }
+
+        private void LateUpdate()
+        {
+            TowerPlacementManager placement = TowerPlacementManager.Instance;
+            bool relocating = placement != null && placement.IsRelocating;
+            if (moveHint.gameObject.activeSelf != relocating) moveHint.gameObject.SetActive(relocating);
+            if (!panelRoot.activeSelf) return;
+            if (selectedTower == null || ModalOpen() || (ShortcutsEnabled && Keyboard.current.escapeKey.wasPressedThisFrame))
+            {
+                ClosePanel();
+                return;
+            }
+            bool canMove = selectedTower.Plateau != null && !selectedTower.IsDisabled &&
+                placement != null && placement.CanRelocate;
+            if (moveButton.interactable != canMove)
+            {
+                moveButton.interactable = canMove;
+                moveLabel.rectTransform.anchoredPosition = new Vector2(14, canMove ? 0 : 10);
+            }
+            moveReason.text = canMove ? "" : selectedTower.IsDisabled ? "Tháp bị khóa" : "Chờ hết đợt";
+            if (shownRange != selectedTower.Range) UpdateUI();
+            if (Time.frameCount == openedFrame || !PointerPressed(out Vector2 pointer)) return;
+
+            Canvas canvas = layout.GetComponentInParent<Canvas>();
             Camera uiCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
                 ? canvas.worldCamera : null;
             if (!RectTransformUtility.RectangleContainsScreenPoint(
@@ -203,50 +224,11 @@ namespace AnutoTD.UI
                 ClosePanel();
         }
 
-        private void PositionBesideTower()
-        {
-            if (selectedTower == null || panelRoot == null || Camera.main == null) return;
-            RectTransform panel = (RectTransform)panelRoot.transform;
-            RectTransform parent = panel.parent as RectTransform;
-            if (parent == null) return;
-            Canvas canvas = panel.GetComponentInParent<Canvas>();
-            Camera uiCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
-                ? canvas.worldCamera : null;
-            // Place the left edge just beyond the tower's selection collider.
-            Collider2D collider = selectedTower.GetComponent<Collider2D>();
-            float right = collider != null ? collider.bounds.max.x : selectedTower.transform.position.x + 0.4f;
-            Vector3 world = new Vector3(right, selectedTower.transform.position.y, selectedTower.transform.position.z);
-            Vector2 screen = Camera.main.WorldToScreenPoint(world);
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, uiCamera, out Vector2 point)) return;
-            Vector2 half = panel.rect.size * 0.5f;
-            Vector2 towerPoint = point;
-            point.x += half.x + 16f;
-            // Keep the popup usable when the selected tower is near a screen edge.
-            Rect bounds = parent.rect;
-            float left = bounds.xMin + 208f;
-            float rightEdge = bounds.xMax - 200f;
-            if (point.x + half.x > rightEdge)
-            {
-                float towerLeft = collider != null ? collider.bounds.min.x : selectedTower.transform.position.x - 0.4f;
-                Vector2 leftScreen = Camera.main.WorldToScreenPoint(new Vector3(towerLeft, world.y, world.z));
-                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, leftScreen, uiCamera, out Vector2 leftPoint))
-                    point.x = leftPoint.x - half.x - 16f;
-                else point.x = towerPoint.x - half.x - 48f;
-            }
-            if (rightEdge - left < panel.rect.width)
-            {
-                left = bounds.xMin + 8f;
-                rightEdge = bounds.xMax - 8f;
-            }
-            point.x = Mathf.Clamp(point.x, left + half.x, rightEdge - half.x);
-            point.y = Mathf.Clamp(point.y, bounds.yMin + half.y + 16f, bounds.yMax - half.y - 104f);
-            panel.anchoredPosition = point - bounds.center;
-        }
-
         public void ClosePanel()
         {
             if (selectedTower != null) selectedTower.ShowRangeCircle(false);
             selectedTower = null;
+            if (rangeLayer != null) rangeLayer.gameObject.SetActive(false);
             if (panelRoot != null) panelRoot.SetActive(false);
         }
 
@@ -254,24 +236,37 @@ namespace AnutoTD.UI
         {
             if (selectedTower == null || selectedTower.Data == null) return;
             TowerDataSO data = selectedTower.Data;
-            titleText.text = data.towerName.ToUpperInvariant();
+            titleText.text = data.towerName;
             levelText.text = $"CẤP {selectedTower.Level}";
-            towerIcon.sprite = data.gunSprite;
+            towerIcon.sprite = Art($"Tower{(int)data.towerType}") ?? data.gunSprite;
+            shownRange = selectedTower.Range;
+            // Unlike a child LineRenderer, the projected overlay is independent of prefab scale.
+            selectedTower.ShowRangeCircle(false);
+            rangeLayer.gameObject.SetActive(true);
+            Vector3 pos = selectedTower.transform.position;
+            const float xUnits = 1600f / 18.60f, yUnits = 679f / 8.46f;
+            rangeDisc.anchoredPosition = new Vector2(pos.x * xUnits, pos.y * yUnits);
+            rangeDisc.sizeDelta = 2 * shownRange * new Vector2(xUnits, yUnits);
             statValues[0].text = $"{selectedTower.Damage:F0}";
-            statValues[1].text = $"{selectedTower.Range:F1}";
-            statValues[2].text = $"{selectedTower.FireRate:F1}/s";
-            strategyButtonText.text = $"MỤC TIÊU  •  {StrategyName(selectedTower.Strategy)}";
+            statValues[1].text = $"{shownRange:0.##}";
+            statValues[2].text = $"{selectedTower.FireRate:0.##}/s";
+            strategyButtonText.text = StrategyName(selectedTower.Strategy);
 
             int enhanceCost = selectedTower.GetEnhanceCost();
-            enhanceButtonText.text = $"CƯỜNG HÓA  <b>{enhanceCost:N0}$</b>\n<size=14>+25% sát thương  ·  +0.2 tầm bắn</size>";
+            enhanceButtonText.text = $"{enhanceCost:N0}";
             enhanceButton.interactable = CanAfford(enhanceCost);
 
             int upgradeCost = selectedTower.GetUpgradeCost();
-            upgradeButton.interactable = selectedTower.CanUpgrade && CanAfford(upgradeCost);
-            upgradeButtonText.text = selectedTower.CanUpgrade
-                ? $"NÂNG CẤP  <b>{upgradeCost:N0}$</b>\n<size=15>{data.nextUpgradeData.towerName}</size>"
-                : "ĐÃ ĐẠT CẤP CUỐI";
-            sellButtonText.text = $"BÁN THÁP  •  +{(int)(data.cost * 0.7f)}$";
+            bool canUpgrade = selectedTower.CanUpgrade;
+            upgradeButton.interactable = canUpgrade && CanAfford(upgradeCost);
+            // The final tier has no next upgrade. Collapse just that row, retaining the centre point.
+            upgradeButton.gameObject.SetActive(canUpgrade);
+            float offset = canUpgrade ? 0f : 36.5f;
+            header.anchoredPosition = new Vector2(0, -offset);
+            actions.anchoredPosition = new Vector2(0, offset);
+            ((RectTransform)panelRoot.transform).sizeDelta = new Vector2(427, 506 - offset * 2);
+            upgradeButtonText.text = canUpgrade ? $"{upgradeCost:N0}" : "";
+            sellButtonText.text = $"{(int)(data.cost * 0.7f):N0}";
         }
 
         private static bool CanAfford(int amount)
@@ -283,11 +278,11 @@ namespace AnutoTD.UI
         {
             switch (strategy)
             {
-                case TargetStrategy.First: return "ĐI ĐẦU";
-                case TargetStrategy.Last: return "ĐI CUỐI";
-                case TargetStrategy.Closest: return "GẦN NHẤT";
-                case TargetStrategy.Strongest: return "MẠNH NHẤT";
-                case TargetStrategy.Weakest: return "YẾU NHẤT";
+                case TargetStrategy.First: return "Đi đầu";
+                case TargetStrategy.Last: return "Đi cuối";
+                case TargetStrategy.Closest: return "Gần nhất";
+                case TargetStrategy.Strongest: return "Mạnh nhất";
+                case TargetStrategy.Weakest: return "Yếu nhất";
                 default: return strategy.ToString();
             }
         }

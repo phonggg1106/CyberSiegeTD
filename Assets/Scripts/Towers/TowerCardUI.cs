@@ -14,6 +14,8 @@ namespace AnutoTD.UI
         [SerializeField] private TowerDataSO towerData;
         [SerializeField] private GameObject towerPrefab;
 
+        public TowerDataSO Data => towerData;
+
         private Image cardImage;
         private CanvasGroup canvasGroup;
 
@@ -21,6 +23,7 @@ namespace AnutoTD.UI
         {
             cardImage = GetComponent<Image>();
             canvasGroup = GetComponent<CanvasGroup>();
+            if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
         }
 
         private void OnEnable()

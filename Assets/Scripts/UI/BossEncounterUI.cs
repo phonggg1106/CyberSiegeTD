@@ -25,44 +25,25 @@ namespace AnutoTD.UI
 
         private void Awake()
         {
-            Transform parent = transform;
-            Sprite panelSprite = Resources.Load<Sprite>("Abilities/boss_panel");
-            healthPanel = Rect("BossHealth", parent, new Vector2(780f, 150f));
-            healthPanel.anchorMin = healthPanel.anchorMax = new Vector2(0.5f, 1f);
-            healthPanel.pivot = new Vector2(0.5f, 1f);
-            healthPanel.anchoredPosition = new Vector2(0f, -92f);
-            Paint(healthPanel, Color.white).sprite = panelSprite;
-            RectTransform track = Rect("Track", healthPanel, new Vector2(620f, 16f));
-            track.anchoredPosition = new Vector2(0f, -13f);
-            Paint(track, new Color(0.22f, 0.035f, 0.055f));
-            damageTrail = Rect("DamageTrail", track, Vector2.zero);
-            damageTrail.anchorMin = Vector2.zero;
-            damageTrail.anchorMax = Vector2.one;
-            Paint(damageTrail, new Color(1f, 0.55f, 0.22f));
-            healthFill = Rect("RedFill", track, Vector2.zero);
-            healthFill.anchorMin = Vector2.zero;
-            healthFill.anchorMax = Vector2.one;
-            Paint(healthFill, new Color(0.95f, 0.08f, 0.15f));
-            RectTransform shine = Rect("Highlight", healthFill, Vector2.zero);
-            shine.anchorMin = new Vector2(0f, 0.7f);
-            shine.anchorMax = Vector2.one;
-            Paint(shine, new Color(1f, 0.75f, 0.75f, 0.45f));
-            healthLabel = Label("BossName", healthPanel, new Vector2(632f, 25f), 19f);
-            healthLabel.rectTransform.anchoredPosition = new Vector2(0f, 12f);
+            healthPanel = SiegeUI.Card("BossHealth", transform, 400, 340, 530, 40, SiegeUI.Hex("0c242df5")).rectTransform;
+            SiegeUI.Icon("enemy", healthPanel, -232, 0, 31, SiegeUI.Red);
+            RectTransform track = SiegeUI.Box("Track", healthPanel, 18, -11, 444, 6, SiegeUI.Hex("53272d")).rectTransform;
+            damageTrail = SiegeUI.Fill("DamageTrail", track, SiegeUI.Hex("ff9c53")).rectTransform;
+            healthFill = SiegeUI.Fill("RedFill", track, SiegeUI.Red).rectTransform;
+            healthLabel = SiegeUI.Label("BossName", healthPanel, "", 18, 6, 444, 24, 18, SiegeUI.White);
             healthPanel.gameObject.SetActive(false);
 
-            RectTransform flash = Rect("BossWarningFlash", parent, Vector2.zero);
-            flash.anchorMin = Vector2.zero;
-            flash.anchorMax = Vector2.one;
-            warningFlash = Paint(flash, Color.clear);
-            warningBanner = Rect("WarningBanner", flash, new Vector2(1100f, 300f));
-            Paint(warningBanner, Color.white).sprite = panelSprite;
+            warningFlash = SiegeUI.Box("BossWarningFlash", transform, 0, 25.5f, 1600, 679, Color.clear);
+            warningBanner = SiegeUI.Card("Warning", warningFlash.transform, 0, 0, 494, 84,
+                SiegeUI.Hex("1c2229ed")).rectTransform;
+            SiegeUI.Box("Top", warningBanner, 0, 41, 478, 2, SiegeUI.Red);
+            SiegeUI.Box("Bottom", warningBanner, 0, -41, 478, 2, SiegeUI.Red);
             bannerGroup = warningBanner.gameObject.AddComponent<CanvasGroup>();
             bannerGroup.blocksRaycasts = false;
-            warningLabel = Label("Warning", warningBanner, new Vector2(880f, 135f), 64f);
-            warningLabel.text = "<cspace=12>WARNING</cspace>\n<size=24><cspace=5>BOSS INCOMING</cspace></size>";
-            warningLabel.color = new Color(1f, 0.3f, 0.28f);
-            flash.gameObject.SetActive(false);
+            SiegeUI.Icon("enemy", warningBanner, -199, 0, 44, SiegeUI.Red);
+            warningLabel = SiegeUI.Label("WarningText", warningBanner, "BOSS XUẤT HIỆN",
+                25, 0, 374, 63, 36, SiegeUI.White);
+            warningFlash.gameObject.SetActive(false);
         }
 
         private void OnEnable()
@@ -131,34 +112,6 @@ namespace AnutoTD.UI
             }
             warningFlash.gameObject.SetActive(false);
             warningRoutine = null;
-        }
-
-        private static RectTransform Rect(string name, Transform parent, Vector2 size)
-        {
-            RectTransform rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = size;
-            return rect;
-        }
-
-        private static Image Paint(RectTransform rect, Color color)
-        {
-            Image image = rect.gameObject.AddComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        private static TextMeshProUGUI Label(string name, Transform parent, Vector2 size, float fontSize)
-        {
-            TextMeshProUGUI text = Rect(name, parent, size).gameObject.AddComponent<TextMeshProUGUI>();
-            text.fontSize = fontSize;
-            text.fontStyle = FontStyles.Bold;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = Color.white;
-            text.raycastTarget = false;
-            return text;
         }
     }
 }

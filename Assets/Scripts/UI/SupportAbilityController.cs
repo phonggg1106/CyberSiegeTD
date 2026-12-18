@@ -14,7 +14,7 @@ namespace AnutoTD.UI
 {
     public class SupportAbilityController : MonoBehaviour
     {
-        private static readonly string[] Names = { "EMP", "KHÔNG KÍCH", "QUÁ TẢI" };
+        private static readonly string[] Names = { "EMP", "Không kích", "Quá tải" };
         private static readonly string[] IconPaths =
             { "Abilities/emp_icon", "Abilities/airstrike_icon", "Abilities/overdrive_icon" };
         private static readonly float[] Cooldowns = { 20f, 30f, 25f };
@@ -41,6 +41,19 @@ namespace AnutoTD.UI
         private readonly float[] readyAt = new float[3];
         private readonly Button[] buttons = new Button[3];
         private readonly Image[] backgrounds = new Image[3];
+        private readonly Image[] icons = new Image[3];
+        private readonly TextMeshProUGUI[] labels = new TextMeshProUGUI[3];
+        private readonly int[] secondsShown = new int[3];
+        private static readonly Color IdleBorder = SiegeUI.Hex("35515b");
+        private static readonly string[] Shortcuts = { "Q", "W", "E" };
+        private static SupportAbilityController active;
+        public static bool IsAiming => active != null && active.selected >= 0;
+        public static int CancelledAtFrame { get; private set; } = -1;
+
+        public static void CancelAim()
+        {
+            if (IsAiming) active.CancelSelection();
+        }
         private readonly TextMeshProUGUI[] cooldownLabels = new TextMeshProUGUI[3];
         private int selected = -1;
         private int selectedFrame;
@@ -49,6 +62,7 @@ namespace AnutoTD.UI
 
         private void Awake()
         {
+            active = this;
             BuildToolbar();
         }
 
@@ -70,13 +84,25 @@ namespace AnutoTD.UI
             {
                 float remaining = Mathf.Max(0f, readyAt[i] - Time.time);
                 buttons[i].interactable = canUse && remaining <= 0f;
-                cooldownLabels[i].text = remaining > 0f ? Mathf.CeilToInt(remaining).ToString() : "";
-                backgrounds[i].color = selected == i
-                    ? new Color(0.7f, 1f, 1f, 1f)
-                    : Color.white;
+                int seconds = Mathf.CeilToInt(remaining);
+                if (seconds != secondsShown[i])
+                {
+                    secondsShown[i] = seconds;
+                    cooldownLabels[i].text = seconds > 0 ? $"{seconds}s" : "";
+                }
+                icons[i].color = new Color(1f, 1f, 1f, seconds > 0 ? 0.28f : canUse ? 1f : 0.56f);
+                labels[i].color = selected == i ? SiegeUI.Gold : SiegeUI.White;
+                backgrounds[i].color = selected == i ? SiegeUI.Gold : IdleBorder;
             }
 
             if (!canUse && selected >= 0) CancelSelection();
+            var keys = Keyboard.current;
+            if (canUse && SiegeUI.ShortcutsEnabled)
+            {
+                if (keys.qKey.wasPressedThisFrame) SelectAbility(0);
+                else if (keys.wKey.wasPressedThisFrame) SelectAbility(1);
+                else if (keys.eKey.wasPressedThisFrame) SelectAbility(2);
+            }
             if (selected < 0 || Time.frameCount <= selectedFrame) return;
 
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame ||
@@ -125,6 +151,7 @@ namespace AnutoTD.UI
                 return;
             }
             if (!buttons[index].interactable) return;
+            SiegeBuildInput.CancelPick();
             CancelSelection();
             selected = index;
             selectedFrame = Time.frameCount;
@@ -134,6 +161,7 @@ namespace AnutoTD.UI
 
         private void CancelSelection()
         {
+            if (selected >= 0) CancelledAtFrame = Time.frameCount;
             selected = -1;
             if (preview != null) Destroy(preview.gameObject);
             preview = null;
@@ -241,78 +269,35 @@ namespace AnutoTD.UI
 
         private void BuildToolbar()
         {
-            RectTransform parent = transform as RectTransform;
-            if (parent == null) return;
-            // Center the skill rail vertically against the right screen edge.
-            const float cardSize = 180f;
-            const float cardGap = 8f;
-            RectTransform toolbar = Rect("SupportAbilities", parent,
-                new Vector2(cardSize, cardSize * 3f + cardGap * 2f));
-            toolbar.anchorMin = toolbar.anchorMax = new Vector2(1f, 0.5f);
-            toolbar.pivot = new Vector2(1f, 0.5f);
-            toolbar.anchoredPosition = Vector2.zero;
-            Sprite cardFrame = Resources.Load<Sprite>("Abilities/skill_card_frame");
-
-            for (int i = 0; i < 3; i++)
+            RectTransform toolbar = SiegeUI.Rect("SupportAbilities", transform, 274, -381, 353, 104);
+            for (int i = 0; i < buttons.Length; i++)
             {
                 int index = i;
-                RectTransform slot = Rect(Names[i], toolbar, new Vector2(cardSize, cardSize));
-                slot.anchoredPosition = new Vector2(0f,
-                    cardSize + cardGap - i * (cardSize + cardGap));
-                backgrounds[i] = slot.gameObject.AddComponent<Image>();
-                backgrounds[i].sprite = cardFrame;
-                backgrounds[i].color = Color.white;
-                buttons[i] = slot.gameObject.AddComponent<Button>();
-                buttons[i].targetGraphic = backgrounds[i];
-                ColorBlock colors = buttons[i].colors;
-                colors.normalColor = Color.white;
-                colors.highlightedColor = new Color(0.8f, 1f, 1f);
-                colors.pressedColor = new Color(0.55f, 0.8f, 0.8f);
-                colors.selectedColor = Color.white;
-                colors.disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.85f);
-                buttons[i].colors = colors;
-                buttons[i].onClick.AddListener(() => SelectAbility(index));
-
-                RectTransform iconRect = Rect("Icon", slot, new Vector2(108f, 108f));
-                iconRect.anchoredPosition = new Vector2(0f, 17f);
-                Image icon = iconRect.gameObject.AddComponent<Image>();
-                icon.sprite = Resources.Load<Sprite>(IconPaths[i]);
-                icon.preserveAspect = true;
-                icon.raycastTarget = false;
-
-                RectTransform labelRect = Rect("Label", slot, new Vector2(126f, 22f));
-                labelRect.anchoredPosition = new Vector2(0f, -57f);
-                TextMeshProUGUI label = labelRect.gameObject.AddComponent<TextMeshProUGUI>();
-                label.text = Names[i];
-                label.fontSize = 15f;
-                label.fontStyle = FontStyles.Bold;
-                label.color = new Color(0.85f, 0.94f, 1f);
-                label.alignment = TextAlignmentOptions.Center;
-                label.raycastTarget = false;
-
-                RectTransform timerRect = Rect("Cooldown", slot, new Vector2(108f, 108f));
-                timerRect.anchoredPosition = new Vector2(0f, 17f);
-                cooldownLabels[i] = timerRect.gameObject.AddComponent<TextMeshProUGUI>();
-                cooldownLabels[i].fontSize = 27f;
-                cooldownLabels[i].fontStyle = FontStyles.Bold;
-                cooldownLabels[i].alignment = TextAlignmentOptions.Center;
-                cooldownLabels[i].color = Color.white;
-                cooldownLabels[i].raycastTarget = false;
+                backgrounds[i] = SiegeUI.Card(Names[i], toolbar, (i - 1) * 121, 0, 111, 104,
+                    IdleBorder, true);
+                RectTransform slot = backgrounds[i].rectTransform;
+                Shadow shadow = slot.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = SiegeUI.Hex("071a20");
+                shadow.effectDistance = new Vector2(0f, -4f);
+                Image surface = SiegeUI.Card("Surface", slot, 0, 0, 107, 100, SiegeUI.Hex("132f3a"));
+                Button button = buttons[i] = slot.gameObject.AddComponent<Button>();
+                button.targetGraphic = surface;
+                button.navigation = new Navigation { mode = Navigation.Mode.None };
+                ColorBlock colors = button.colors;
+                colors.highlightedColor = new Color(1.65f, 1.5f, 1.4f);
+                colors.pressedColor = new Color(0.7f, 0.8f, 0.85f);
+                button.colors = colors;
+                button.onClick.AddListener(() => SelectAbility(index));
+                icons[i] = SiegeUI.Pic("Icon", slot, Resources.Load<Sprite>(IconPaths[i]), 0, 10, 73, 73);
+                labels[i] = SiegeUI.Label("Label", slot, Names[i], 0, -35, 103, 24, 16, SiegeUI.White, weight: 600);
+                cooldownLabels[i] = SiegeUI.Label("Cooldown", slot, "", 0, 10, 104, 42, 26, SiegeUI.White);
+                GameplayHUD.AddShortcut(slot, Shortcuts[i], 111);
             }
-        }
-
-        private static RectTransform Rect(string name, Transform parent, Vector2 size)
-        {
-            GameObject go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            RectTransform rect = (RectTransform)go.transform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = size;
-            return rect;
         }
 
         private void OnDestroy()
         {
+            if (active == this) active = null;
             if (preview != null) Destroy(preview.gameObject);
         }
     }
